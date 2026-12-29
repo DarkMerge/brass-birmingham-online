@@ -516,6 +516,9 @@ class UIManager {
         const steps = bar.querySelectorAll('.phase-step');
         const instruction = document.getElementById('phase-instruction');
 
+        // The build list belongs to the "pick a target" step only
+        if (this.selectedAction !== ACTIONS.BUILD || this.actionStep !== 0) this.hideBuildPanel();
+
         if (!this.selectedAction) {
             bar.classList.add('hidden');
             return;
@@ -555,7 +558,7 @@ class UIManager {
 
     getTargetInstruction() {
         switch (this.selectedAction) {
-            case ACTIONS.BUILD: return 'Виберіть, що будувати';
+            case ACTIONS.BUILD: return 'Натисніть клітинку на карті або виберіть зі списку';
             case ACTIONS.NETWORK: return 'Виберіть сполучення';
             case ACTIONS.DEVELOP: return 'Виберіть жетон для модернізації';
             case ACTIONS.SELL: return 'Виберіть підприємства для продажу';
@@ -738,11 +741,13 @@ class UIManager {
 
         // Highlight valid slots on the board
         this.renderer.highlightSlots(targets);
-
-        this.showBuildModal(playerId, targets);
+        this.showBuildPanel(targets);
     }
 
-    showBuildModal(playerId, targets) {
+    // The list of everything that can be built, laid over the players and log.
+    // Nothing is dimmed: the map and the hand stay usable.
+    showBuildPanel(targets, onlyOneSpace = false) {
+        this.hideBuildPanel();
         const byCity = {};
         for (const t of targets) {
             if (!byCity[t.cityId]) byCity[t.cityId] = [];
@@ -772,21 +777,47 @@ class UIManager {
         }
         html += '</div>';
 
-        this.showModal('Будівництво', html, () => {});
+        const panel = document.createElement('div');
+        panel.id = 'build-panel';
+        panel.innerHTML = `
+            <div class="build-panel-title">${onlyOneSpace ? 'Що збудувати тут?' : 'Будівництво'}</div>
+            ${onlyOneSpace ? '<button class="build-panel-all">Усі варіанти</button>' : ''}
+            ${html}`;
+        document.body.appendChild(panel);
 
-        document.querySelectorAll('#modal-body .choice-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const cityId = item.dataset.city;
-                const slotIndex = parseInt(item.dataset.slot);
-                const indType = item.dataset.type;
-                this.pendingData = { cityId, slotIndex, industryType: indType };
-                this.closeModal();
-                this.renderer.clearHighlights();
-                this.actionStep = 1;
-                this.updatePhaseBar();
-                this.updateHand();
+        const sidebar = document.getElementById('right-panel').getBoundingClientRect();
+        if (window.innerWidth > 1000 && sidebar.width) {
+            Object.assign(panel.style, {
+                left: `${sidebar.left}px`, top: `${sidebar.top}px`,
+                width: `${sidebar.width}px`, height: `${sidebar.height}px`,
             });
+        } else {
+            panel.classList.add('sheet');
+        }
+
+        panel.querySelector('.build-panel-all')?.addEventListener('click', () => {
+            this.showBuildPanel(this.pendingData.buildTargets);
         });
+        panel.querySelectorAll('.choice-item').forEach(item => {
+            const cityId = item.dataset.city;
+            const slotIndex = parseInt(item.dataset.slot);
+            item.addEventListener('mouseenter', () => this.renderer.focusSlot(cityId, slotIndex));
+            item.addEventListener('mouseleave', () => this.renderer.focusSlot(null));
+            item.addEventListener('click', () => this.chooseBuildTarget(cityId, slotIndex, item.dataset.type));
+        });
+    }
+
+    hideBuildPanel() {
+        document.getElementById('build-panel')?.remove();
+        this.renderer?.focusSlot(null);
+    }
+
+    chooseBuildTarget(cityId, slotIndex, industryType) {
+        this.pendingData = { cityId, slotIndex, industryType };
+        this.renderer.clearHighlights();
+        this.actionStep = 1;
+        this.updatePhaseBar();
+        this.updateHand();
     }
 
     // ========================================================================
@@ -1355,41 +1386,17 @@ class UIManager {
         if (!target) return;
 
         if (this.selectedAction === ACTIONS.BUILD && this.actionStep === 0) {
-            // Farm brewery clicks
-            const farm = target.closest('.brewery-farm');
-            if (farm && farm.classList.contains('highlight-slot')) {
-                const farmId = farm.dataset.farm;
-                const farmTargets = (this.pendingData.buildTargets || []).filter(t => t.cityId === farmId);
-                if (farmTargets.length >= 1) {
-                    this.pendingData = { cityId: farmId, slotIndex: 0, industryType: INDUSTRY_TYPES.BREWERY };
-                    this.closeModal();
-                    this.renderer.clearHighlights();
-                    this.actionStep = 1;
-                    this.updatePhaseBar();
-                    this.updateHand();
-                    return;
-                }
-            }
-
-            const slot = target.closest('.industry-slot');
-            if (slot && slot.classList.contains('highlight-slot')) {
-                const cityId = slot.dataset.city;
-                const slotIndex = parseInt(slot.dataset.slot);
+            const space = target.closest('.industry-slot, .brewery-farm');
+            if (space && space.classList.contains('highlight-slot')) {
+                const cityId = space.dataset.city || space.dataset.farm;
+                const slotIndex = space.dataset.farm ? 0 : parseInt(space.dataset.slot);
                 const targets = (this.pendingData.buildTargets || []).filter(
-                    t => t.cityId === cityId && t.slotIndex === slotIndex
-                );
+                    t => t.cityId === cityId && t.slotIndex === slotIndex);
                 if (targets.length === 1) {
-                    // Single option for this slot — select it directly
-                    this.pendingData = { cityId, slotIndex, industryType: targets[0].industryType };
-                    this.closeModal();
-                    this.renderer.clearHighlights();
-                    this.actionStep = 1;
-                    this.updatePhaseBar();
-                    this.updateHand();
+                    this.chooseBuildTarget(cityId, slotIndex, targets[0].industryType);
                 } else if (targets.length > 1) {
-                    // Multiple types for this slot — show filtered modal
-                    this.closeModal();
-                    this.showBuildModal(this.state.currentPlayerId, targets);
+                    // Either of two industries fits: ask which.
+                    this.showBuildPanel(targets, true);
                 }
             }
         }

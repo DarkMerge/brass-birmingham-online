@@ -2412,3 +2412,45 @@ h1, h2, h3 {
 .tile-preview-title { font-family: 'Alegreya SC', serif; font-size: 15px; color: var(--accent-gold); }
 .tile-preview-score { font-weight: 700; }
 .tile-preview-left { color: var(--text-muted); }
+
+/* A space where the current player can build. */
+.slot-target {
+    fill: rgba(255, 214, 90, 0.3);
+    stroke: #ffd65a;
+    stroke-width: 3.5;
+}
+
+/* The list item under the pointer picks out its space. */
+.slot-focused .slot-target { opacity: 0.35; }
+.slot-focused .slot-target.focus {
+    opacity: 1;
+    fill: rgba(80, 255, 150, 0.4);
+    stroke: #4dff9a;
+    stroke-width: 6;
+    filter: drop-shadow(0 0 8px #4dff9a);
+}
+
+#build-panel {
+    position: fixed;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    overflow-y: auto;
+    background: var(--bg-medium);
+    border-right: 1px solid var(--accent-gold);
+}
+#build-panel > * { flex-shrink: 0; }
+#build-panel.sheet { left: 0; right: 0; bottom: 0; max-height: 42vh; border-top: 1px solid var(--accent-gold); }
+#build-panel .choice-item { padding: 8px; gap: 8px; }
+#build-panel .choice-item-name { font-size: 13px; }
+.build-panel-title { font-family: 'Alegreya SC', serif; font-size: 16px; color: var(--accent-gold); }
+.build-panel-all {
+    padding: 4px 8px;
+    border: 1px solid var(--border-dark);
+    border-radius: 4px;
+    background: var(--bg-dark);
+    color: var(--text-muted);
+    cursor: pointer;
+}

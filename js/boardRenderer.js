@@ -1592,18 +1592,28 @@ class BoardRenderer {
         this.clearHighlights();
         for (const slot of validSlots) {
             // Farm breweries are standalone board locations, not city slots
-            if (isBreweryFarm(slot.cityId)) {
-                const farmEl = this.svg.querySelector(`.brewery-farm[data-farm="${slot.cityId}"]`);
-                if (farmEl) farmEl.classList.add('highlight-slot');
-                continue;
-            }
-            const el = this.svg.querySelector(
-                `.industry-slot[data-city="${slot.cityId}"][data-slot="${slot.slotIndex}"]`
-            );
-            if (el) {
-                el.classList.add('highlight-slot');
-            }
+            const el = this.svg.querySelector(isBreweryFarm(slot.cityId)
+                ? `.brewery-farm[data-farm="${slot.cityId}"]`
+                : `.industry-slot[data-city="${slot.cityId}"][data-slot="${slot.slotIndex}"]`);
+            if (!el || el.classList.contains('highlight-slot')) continue;
+            el.classList.add('highlight-slot');
+            // A frame on top of whatever the space holds, so that it shows
+            // over the artwork and over a tile that can be built over.
+            const space = el.querySelector('rect');
+            const frame = this.createElement('rect', { rx: 3, class: 'slot-target' });
+            for (const name of ['x', 'y', 'width', 'height']) frame.setAttribute(name, space.getAttribute(name));
+            el.appendChild(frame);
         }
+    }
+
+    // Makes one of the lit spaces stand out; null puts them all back.
+    focusSlot(cityId, slotIndex) {
+        const space = cityId === null ? null : this.svg.querySelector(isBreweryFarm(cityId)
+            ? `.brewery-farm[data-farm="${cityId}"]`
+            : `.industry-slot[data-city="${cityId}"][data-slot="${slotIndex}"]`);
+        const frame = space?.querySelector('.slot-target');
+        this.svg.classList.toggle('slot-focused', !!frame);
+        this.svg.querySelectorAll('.slot-target').forEach(el => el.classList.toggle('focus', el === frame));
     }
 
     highlightConnections(validConnections) {
@@ -1615,6 +1625,7 @@ class BoardRenderer {
     }
 
     clearHighlights() {
+        this.svg.querySelectorAll('.slot-target').forEach(el => el.remove());
         this.svg.querySelectorAll('.highlight-slot').forEach(el =>
             el.classList.remove('highlight-slot'));
         this.svg.querySelectorAll('.highlight').forEach(el =>
