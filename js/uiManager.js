@@ -22,8 +22,8 @@ class UIManager {
         this.renderer = boardRenderer;
 
         this.bindEvents();
-        this.addLogEntry(null, `Game started with ${this.state.numPlayers} players`, 'system');
-        this.addLogEntry(null, `Canal Era`, 'era');
+        this.addLogEntry(null, `Гра почалася, гравців: ${this.state.numPlayers}`, 'system');
+        this.addLogEntry(null, `Епоха каналів`, 'era');
         this.previousPlayerId = this.state.currentPlayerId;
         this.refresh();
         this.runAITurnLoop(); // in case the first seat is AI-controlled
@@ -40,7 +40,7 @@ class UIManager {
     }
 
     turnSubtitle(player) {
-        return player.isAI ? 'AI Turn' : 'Your Turn';
+        return player.isAI ? 'Хід бота' : 'Ваш хід';
     }
 
     // ========================================================================
@@ -62,6 +62,15 @@ class UIManager {
         // Board click events (delegated)
         document.getElementById('game-board').addEventListener('click', (e) => {
             this.onBoardClick(e);
+        });
+
+        document.querySelectorAll('#zoom-controls button').forEach(btn => {
+            btn.onclick = () => {
+                const factor = Number(btn.dataset.zoom);
+                if (!factor) return this.renderer.resetView();
+                const box = this.renderer.svg.getBoundingClientRect();
+                this.renderer.zoomAt(box.left + box.width / 2, box.top + box.height / 2, factor);
+            };
         });
 
         // Phase bar cancel button
@@ -107,26 +116,26 @@ class UIManager {
     updateTopBar() {
         const player = this.state.currentPlayer;
         document.getElementById('era-label').textContent =
-            this.state.era === ERA.CANAL ? 'Canal Era' : 'Rail Era';
+            this.state.era === ERA.CANAL ? 'Епоха каналів' : 'Епоха залізниць';
         document.getElementById('round-label').textContent =
-            `Round ${this.state.round} | Deck: ${this.state.drawDeck.length}`;
+            `Раунд ${this.state.round} | Колода: ${this.state.drawDeck.length}`;
 
         const playerLabel = document.getElementById('current-player-label');
-        playerLabel.textContent = `${player.name}'s Turn`;
+        playerLabel.textContent = `Хід: ${player.name}`;
         playerLabel.style.backgroundColor = player.color;
         playerLabel.style.color = player.colorName === 'White' ? '#1a1510' : 'white';
 
         const actionsLeft = this.state.actionsPerTurn - this.state.actionsThisTurn;
         document.getElementById('actions-remaining-label').textContent =
-            `${actionsLeft} action${actionsLeft !== 1 ? 's' : ''} left`;
+            `Дій лишилося: ${actionsLeft}`;
 
         // Market prices
         const coalPrice = this.state.getCoalPrice();
         const ironPrice = this.state.getIronPrice();
         document.getElementById('coal-price').textContent =
-            coalPrice === Infinity ? 'Empty' : `£${coalPrice}`;
+            coalPrice === Infinity ? 'Порожньо' : `£${coalPrice}`;
         document.getElementById('iron-price').textContent =
-            ironPrice === Infinity ? 'Empty' : `£${ironPrice}`;
+            ironPrice === Infinity ? 'Порожньо' : `£${ironPrice}`;
     }
 
     updatePlayerPanels() {
@@ -142,15 +151,15 @@ class UIManager {
 
             panel.innerHTML = `
                 <div class="player-panel-header">
-                    <span class="player-panel-name" style="color: ${player.color}">${player.name}${player.isAI ? ' <span class="ai-chip">AI</span>' : ''}</span>
-                    <span class="player-panel-vp">${player.vp} <span style="font-size:10px;font-weight:400;color:var(--text-muted)">VP</span></span>
+                    <span class="player-panel-name" style="color: ${player.color}">${player.name}${player.isAI ? ' <span class="ai-chip">бот</span>' : ''}</span>
+                    <span class="player-panel-vp">${player.vp} <span style="font-size:10px;font-weight:400;color:var(--text-muted)">ПО</span></span>
                 </div>
                 <div class="player-panel-stats">
-                    <span class="player-panel-stat" title="Money" style="color:#c9a84c">£${player.money}</span>
-                    <span class="player-panel-stat" title="Income level">&#8679; ${this.state.getIncomeLevel(player.id)}</span>
-                    <span class="player-panel-stat" title="Cards">${player.hand.length} cds</span>
-                    <span class="player-panel-stat" title="Links">
-                        ${this.state.era === ERA.CANAL ? player.linksRemaining.canal : player.linksRemaining.rail} lnk
+                    <span class="player-panel-stat" title="Гроші" style="color:#c9a84c">£${player.money}</span>
+                    <span class="player-panel-stat" title="Рівень прибутку">&#8679; ${this.state.getIncomeLevel(player.id)}</span>
+                    <span class="player-panel-stat" title="Карти">${player.hand.length} карт</span>
+                    <span class="player-panel-stat" title="Жетони сполучення">
+                        ${this.state.era === ERA.CANAL ? player.linksRemaining.canal : player.linksRemaining.rail} спол.
                     </span>
                 </div>
             `;
@@ -188,9 +197,7 @@ class UIManager {
                 if (card.type === CARD_TYPES.LOCATION) cardEl.classList.add('location-card');
                 else if (card.type === CARD_TYPES.INDUSTRY) cardEl.classList.add('industry-card');
                 else cardEl.classList.add('wild-card');
-                const artLabel = card.type === CARD_TYPES.LOCATION
-                    ? ''
-                    : `<span class="card-art-label">${card.name || (card.type === CARD_TYPES.WILD_LOCATION ? 'Wild Location' : 'Wild Industry')}</span>`;
+                const artLabel = `<span class="card-art-label">${card.name || (card.type === CARD_TYPES.WILD_LOCATION ? 'Джокер-локація' : 'Джокер-підприємство')}</span>`;
                 cardEl.innerHTML = `<img src="${art}" alt="${card.type === CARD_TYPES.LOCATION ? card.name || '' : ''}" draggable="false">${artLabel}`;
                 if (this.selectedCard === idx) cardEl.classList.add('selected');
                 if (this.selectedAction === ACTIONS.SCOUT &&
@@ -219,7 +226,7 @@ class UIManager {
                 }
 
                 cardEl.innerHTML = `
-                    <div class="card-type">Location</div>
+                    <div class="card-type">Локація</div>
                     <div style="font-size:20px;margin:4px 0;">📍</div>
                     <div class="card-name">${card.name}</div>
                 `;
@@ -240,23 +247,23 @@ class UIManager {
                     iconHtml = svgIcon || `<div class="card-icon">${display.icon}</div>`;
                 }
                 cardEl.innerHTML = `
-                    <div class="card-type">Industry</div>
+                    <div class="card-type">Підприємство</div>
                     ${iconHtml}
                     <div class="card-name">${card.name}</div>
                 `;
             } else if (card.type === CARD_TYPES.WILD_LOCATION) {
                 cardEl.classList.add('wild-card');
                 cardEl.innerHTML = `
-                    <div class="card-type">Wild</div>
+                    <div class="card-type">Джокер</div>
                     <div class="card-icon">&#10038;</div>
-                    <div class="card-name">Location</div>
+                    <div class="card-name">Локація</div>
                 `;
             } else if (card.type === CARD_TYPES.WILD_INDUSTRY) {
                 cardEl.classList.add('wild-card');
                 cardEl.innerHTML = `
-                    <div class="card-type">Wild</div>
+                    <div class="card-type">Джокер</div>
                     <div class="card-icon">&#10040;</div>
-                    <div class="card-name">Industry</div>
+                    <div class="card-name">Підприємство</div>
                 `;
             }
 
@@ -304,17 +311,17 @@ class UIManager {
             // Disabled tooltips
             if (!canDo) {
                 const reason = this.logic.getDisabledReason(action, playerId);
-                btn.title = reason || 'Cannot perform this action';
+                btn.title = reason || 'Дія недоступна';
             } else {
                 // Restore default tooltips
                 const defaultTitles = {
-                    build: 'Build an industry tile',
-                    network: 'Build a canal or rail link',
-                    develop: 'Remove lower-level tiles',
-                    sell: 'Sell cotton, goods, or pottery',
-                    loan: 'Take a £30 loan',
-                    scout: 'Trade 3 cards for 2 wild cards',
-                    pass: 'Pass (discard a card)',
+                    build: 'Збудувати підприємство',
+                    network: 'Прокласти канал або залізницю',
+                    develop: 'Прибрати жетони нижчих рівнів',
+                    sell: 'Продати тканину, товари або посуд',
+                    loan: 'Взяти позику £30',
+                    scout: 'Обміняти 3 карти на 2 джокери',
+                    pass: 'Пас (скинути карту)',
                 };
                 btn.title = defaultTitles[action] || '';
             }
@@ -340,13 +347,13 @@ class UIManager {
                 const cls = tile.used ? 'mat-tile used' : 'mat-tile available';
                 // Cost details (money, coal, iron)
                 const costParts = [`£${tile.cost}`];
-                if (tile.costCoal > 0) costParts.push(`${tile.costCoal} coal`);
-                if (tile.costIron > 0) costParts.push(`${tile.costIron} iron`);
+                if (tile.costCoal > 0) costParts.push(`${tile.costCoal} вуг.`);
+                if (tile.costIron > 0) costParts.push(`${tile.costIron} зал.`);
                 const costStr = costParts.join(' + ');
 
                 // Era availability
                 const eraStr = (tile.canalEra && tile.railEra) ? 'Canal & Rail'
-                             : tile.canalEra ? 'Canal only' : 'Rail only';
+                             : tile.canalEra ? 'Лише канали' : 'Лише залізниці';
 
                 // Industry-specific traits
                 let extra = '';
@@ -359,7 +366,7 @@ class UIManager {
                     extra += ' | Cannot develop';
                 }
 
-                const tooltip = `${display.name} Lv${tile.level} (${tile.used ? 'Used' : 'Available'})\n` +
+                const tooltip = `${display.name} рів. ${tile.level} (${tile.used ? 'Використано' : 'Доступно'})\n` +
                                 `Cost: ${costStr}\n` +
                                 `Flip: ${tile.vp} VP, +${tile.income} Income${extra}\n` +
                                 `Era: ${eraStr}`;
@@ -407,7 +414,7 @@ class UIManager {
         coalTrack.innerHTML = '';
         const coalPrice = this.state.getCoalPrice();
         document.getElementById('coal-current-price').textContent =
-            coalPrice === Infinity ? 'Empty' : `Price: £${coalPrice}`;
+            coalPrice === Infinity ? 'Порожньо' : `Ціна: £${coalPrice}`;
 
         for (let i = 0; i < COAL_MARKET_PRICES.length; i++) {
             const filled = i >= (COAL_MARKET_PRICES.length - this.state.coalMarket);
@@ -424,7 +431,7 @@ class UIManager {
         ironTrack.innerHTML = '';
         const ironPrice = this.state.getIronPrice();
         document.getElementById('iron-current-price').textContent =
-            ironPrice === Infinity ? 'Empty' : `Price: £${ironPrice}`;
+            ironPrice === Infinity ? 'Порожньо' : `Ціна: £${ironPrice}`;
 
         for (let i = 0; i < IRON_MARKET_PRICES.length; i++) {
             const filled = i >= (IRON_MARKET_PRICES.length - this.state.ironMarket);
@@ -455,7 +462,7 @@ class UIManager {
 
         // Determine which step we're on
         let currentStep = 1; // Choose Action
-        let instructionText = 'Select an action';
+        let instructionText = 'Виберіть дію';
 
         if (this.selectedAction && this.actionStep === 0) {
             currentStep = 2; // Select Target
@@ -464,9 +471,9 @@ class UIManager {
             currentStep = 3; // Discard Card
             if (this.selectedAction === ACTIONS.SCOUT) {
                 const remaining = 3 - (this.pendingData.scoutCards?.length || 0);
-                instructionText = `Select ${remaining} card${remaining !== 1 ? 's' : ''} to discard`;
+                instructionText = `Скиньте ще карт: ${remaining}`;
             } else {
-                instructionText = 'Click a card to discard';
+                instructionText = 'Натисніть на карту, щоб скинути';
             }
         }
 
@@ -485,13 +492,13 @@ class UIManager {
 
     getTargetInstruction() {
         switch (this.selectedAction) {
-            case ACTIONS.BUILD: return 'Select what to build from the list';
-            case ACTIONS.NETWORK: return 'Select a connection to build';
-            case ACTIONS.DEVELOP: return 'Select a tile to develop';
-            case ACTIONS.SELL: return 'Select industries to sell';
-            case ACTIONS.LOAN: return 'Select a card to discard for £30 loan';
-            case ACTIONS.SCOUT: return 'Select 3 cards to discard';
-            case ACTIONS.PASS: return 'Select a card to discard';
+            case ACTIONS.BUILD: return 'Виберіть, що будувати';
+            case ACTIONS.NETWORK: return 'Виберіть сполучення';
+            case ACTIONS.DEVELOP: return 'Виберіть жетон для модернізації';
+            case ACTIONS.SELL: return 'Виберіть підприємства для продажу';
+            case ACTIONS.LOAN: return 'Скиньте карту й отримайте £30';
+            case ACTIONS.SCOUT: return 'Виберіть 3 карти для скиду';
+            case ACTIONS.PASS: return 'Виберіть карту для скиду';
             default: return '';
         }
     }
@@ -658,7 +665,7 @@ class UIManager {
     startBuild(playerId) {
         const targets = this.logic.getValidBuildTargets(playerId);
         if (targets.length === 0) {
-            this.showToast('No valid build targets available', 'warning');
+            this.showToast('Немає де будувати', 'warning');
             this.cancelAction();
             return;
         }
@@ -689,12 +696,12 @@ class UIManager {
                          data-slot="${target.slotIndex}" data-type="${target.industryType}">
                         <div class="choice-item-icon">${display.icon}</div>
                         <div class="choice-item-text">
-                            <div class="choice-item-name">${display.name} Lv${target.tileData.level}</div>
-                            <div class="choice-item-detail">${cityName} (Slot ${target.slotIndex + 1})</div>
+                            <div class="choice-item-name">${display.name} рів. ${target.tileData.level}</div>
+                            <div class="choice-item-detail">${cityName} (місце ${target.slotIndex + 1})</div>
                         </div>
                         <div class="choice-item-cost">£${target.cost.total}
-                            ${target.cost.coal > 0 ? ` + ${target.cost.coal} coal` : ''}
-                            ${target.cost.iron > 0 ? ` + ${target.cost.iron} iron` : ''}
+                            ${target.cost.coal > 0 ? ` + ${target.cost.coal} вуг.` : ''}
+                            ${target.cost.iron > 0 ? ` + ${target.cost.iron} зал.` : ''}
                         </div>
                     </div>
                 `;
@@ -702,7 +709,7 @@ class UIManager {
         }
         html += '</div>';
 
-        this.showModal('Build Industry', html, () => {});
+        this.showModal('Будівництво', html, () => {});
 
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -726,7 +733,7 @@ class UIManager {
     startNetwork(playerId) {
         const targets = this.logic.getValidNetworkTargets(playerId);
         if (targets.length === 0) {
-            this.showToast('No valid network targets', 'warning');
+            this.showToast('Немає доступних сполучень', 'warning');
             this.cancelAction();
             return;
         }
@@ -742,7 +749,7 @@ class UIManager {
                     <div class="choice-item-icon">${target.type === 'canal' ? '~' : '#'}</div>
                     <div class="choice-item-text">
                         <div class="choice-item-name">${city1} — ${city2}</div>
-                        <div class="choice-item-detail">${target.type}</div>
+                        <div class="choice-item-detail">${target.type === 'canal' ? 'канал' : 'залізниця'}</div>
                     </div>
                     <div class="choice-item-cost">£${target.cost}</div>
                 </div>
@@ -750,7 +757,7 @@ class UIManager {
         }
         html += '</div>';
 
-        this.showModal('Build Link', html, () => {});
+        this.showModal('Сполучення', html, () => {});
 
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -784,24 +791,24 @@ class UIManager {
         const name = id => CITIES[id]?.name || MERCHANTS[id]?.name || id;
 
         let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">' +
-            'Optionally build a second rail link — £15 total for both links, plus 1 coal per link and 1 beer from a brewery.</p>';
+            'Можна прокласти другу залізницю: £15 за обидві, по 1 вугіллю на кожну та 1 пиво з броварні.</p>';
         html += '<div class="choice-list">';
-        html += '<div class="choice-item" data-conn="none"><div class="choice-item-text"><div class="choice-item-name">Just one link</div><div class="choice-item-detail">£5 + 1 coal</div></div></div>';
+        html += '<div class="choice-item" data-conn="none"><div class="choice-item-text"><div class="choice-item-name">Лише одна</div><div class="choice-item-detail">£5 + 1 вуг.</div></div></div>';
         for (const s of seconds) {
             html += `
                 <div class="choice-item" data-conn="${s.connectionId}">
                     <div class="choice-item-icon">#</div>
                     <div class="choice-item-text">
                         <div class="choice-item-name">${name(s.cities[0])} — ${name(s.cities[1])}</div>
-                        <div class="choice-item-detail">2nd link · +1 beer</div>
+                        <div class="choice-item-detail">друга залізниця · +1 пиво</div>
                     </div>
-                    <div class="choice-item-cost">£15 total${s.coalCost > 0 ? ` + £${s.coalCost} coal` : ''}</div>
+                    <div class="choice-item-cost">£15 разом${s.coalCost > 0 ? ` + £${s.coalCost} вугілля` : ''}</div>
                 </div>
             `;
         }
         html += '</div>';
 
-        this.showModal('Second Rail Link?', html, () => {});
+        this.showModal('Друга залізниця?', html, () => {});
 
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -824,12 +831,12 @@ class UIManager {
     startDevelop(playerId) {
         const types = this.logic.getDevelopableTypes(playerId);
         if (types.length === 0) {
-            this.showToast('Nothing to develop', 'warning');
+            this.showToast('Немає що модернізувати', 'warning');
             this.cancelAction();
             return;
         }
 
-        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Remove 1-2 tiles from your mat to access higher levels. Costs 1 iron per tile.</p>';
+        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Приберіть 1–2 жетони з планшета. Кожен коштує 1 залізо.</p>';
         html += '<div class="choice-list">';
         for (const t of types) {
             const display = INDUSTRY_DISPLAY[t.type];
@@ -837,15 +844,15 @@ class UIManager {
                 <div class="choice-item" data-type="${t.type}">
                     <div class="choice-item-icon">${display.icon}</div>
                     <div class="choice-item-text">
-                        <div class="choice-item-name">${display.name} Lv${t.level}</div>
-                        <div class="choice-item-detail">Remove this tile</div>
+                        <div class="choice-item-name">${display.name} рів. ${t.level}</div>
+                        <div class="choice-item-detail">Прибрати цей жетон</div>
                     </div>
                 </div>
             `;
         }
         html += '</div>';
 
-        this.showModal('Develop (Select 1st tile)', html, () => {});
+        this.showModal('Модернізація: перший жетон', html, () => {});
 
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -878,9 +885,9 @@ class UIManager {
             return;
         }
 
-        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Optionally develop a second tile (costs another iron).</p>';
+        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Можна прибрати другий жетон (ще 1 залізо).</p>';
         html += '<div class="choice-list">';
-        html += '<div class="choice-item" data-type="none"><div class="choice-item-text"><div class="choice-item-name">Done (develop 1 tile only)</div></div></div>';
+        html += '<div class="choice-item" data-type="none"><div class="choice-item-text"><div class="choice-item-name">Досить одного</div></div></div>';
 
         for (const t of remainingTypes) {
             const display = INDUSTRY_DISPLAY[t.type];
@@ -888,14 +895,14 @@ class UIManager {
                 <div class="choice-item" data-type="${t.type}">
                     <div class="choice-item-icon">${display.icon}</div>
                     <div class="choice-item-text">
-                        <div class="choice-item-name">${display.name} Lv${t.level}</div>
+                        <div class="choice-item-name">${display.name} рів. ${t.level}</div>
                     </div>
                 </div>
             `;
         }
         html += '</div>';
 
-        this.showModal('Develop (Optional 2nd tile)', html, () => {});
+        this.showModal('Модернізація: другий жетон', html, () => {});
 
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -916,12 +923,12 @@ class UIManager {
     startSell(playerId) {
         const targets = this.logic.getValidSellTargets(playerId);
         if (targets.length === 0) {
-            this.showToast('Nothing to sell', 'warning');
+            this.showToast('Немає що продавати', 'warning');
             this.cancelAction();
             return;
         }
 
-        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Select industries to sell (you may sell multiple in one action). Consuming a merchant\'s beer barrel grants that merchant\'s bonus.</p>';
+        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Виберіть, що продати (можна кілька за раз). Пиво комерсанта дає його бонус.</p>';
         html += '<div class="choice-list">';
         for (const target of targets) {
             const display = INDUSTRY_DISPLAY[target.tile.type];
@@ -931,13 +938,13 @@ class UIManager {
                 <div class="choice-item" data-key="${target.key}" data-selected="false">
                     <div class="choice-item-icon">${display.icon}</div>
                     <div class="choice-item-text">
-                        <div class="choice-item-name">${display.name} Lv${target.tile.tileData.level}</div>
-                        <div class="choice-item-detail">${cityName} | VP: ${target.tile.tileData.vp} | Income: +${target.tile.tileData.income}
-                        ${target.beerNeeded > 0 ? ` | Beer: ${target.beerNeeded}` : ''}</div>
+                        <div class="choice-item-name">${display.name} рів. ${target.tile.tileData.level}</div>
+                        <div class="choice-item-detail">${cityName} | ПО: ${target.tile.tileData.vp} | Прибуток: +${target.tile.tileData.income}
+                        ${target.beerNeeded > 0 ? ` | Пиво: ${target.beerNeeded}` : ''}</div>
                         ${offerMerchantBeer ? `
                         <label class="choice-item-detail" style="display:flex;align-items:center;gap:5px;margin-top:4px;cursor:pointer;">
                             <input type="checkbox" class="merchant-beer-cb" data-key="${target.key}" checked>
-                            Use merchant beer (claim bonus)
+                            Взяти пиво комерсанта (бонус)
                         </label>` : ''}
                     </div>
                 </div>
@@ -945,8 +952,8 @@ class UIManager {
         }
         html += '</div>';
 
-        const footer = '<button class="modal-btn modal-btn-primary" id="confirm-sell">Sell Selected</button>';
-        this.showModal('Sell Goods', html, null, footer);
+        const footer = '<button class="modal-btn modal-btn-primary" id="confirm-sell">Продати вибране</button>';
+        this.showModal('Продаж', html, null, footer);
 
         const selectedKeys = new Set();
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
@@ -965,7 +972,7 @@ class UIManager {
 
         document.getElementById('confirm-sell').addEventListener('click', () => {
             if (selectedKeys.size === 0) {
-                this.showToast('Select at least one industry to sell', 'warning');
+                this.showToast('Виберіть хоча б одне підприємство', 'warning');
                 return;
             }
             this.pendingData.sellPlan = [...selectedKeys].map(key => {
@@ -1033,7 +1040,7 @@ class UIManager {
                     const display = INDUSTRY_DISPLAY[this.pendingData.industryType];
                     const cityName = CITIES[this.pendingData.cityId]?.name ||
                         BREWERY_FARMS[this.pendingData.cityId]?.name || this.pendingData.cityId;
-                    this.addLogEntry(playerId, `built ${display.name} in ${cityName}`);
+                    this.addLogEntry(playerId, `будує: ${display.name} — ${cityName}`);
                 }
                 this.completeAction(result);
                 break;
@@ -1051,7 +1058,7 @@ class UIManager {
                         this.pendingData.connectionId,
                         cardIndex);
                 if (result.success) {
-                    this.addLogEntry(playerId, result.message.replace(/^Built /, 'built '));
+                    this.addLogEntry(playerId, result.message);
                 }
                 this.completeAction(result);
                 break;
@@ -1065,7 +1072,7 @@ class UIManager {
                     cardIndex
                 );
                 if (result.success) {
-                    this.addLogEntry(playerId, result.message.toLowerCase());
+                    this.addLogEntry(playerId, result.message);
                 }
                 this.completeAction(result);
                 break;
@@ -1079,7 +1086,7 @@ class UIManager {
                     { autoResolveDevelop: this.state.players[playerId].isAI }
                 );
                 if (result.success) {
-                    this.addLogEntry(playerId, result.message.toLowerCase());
+                    this.addLogEntry(playerId, result.message);
                     if (result.pendingDevelopBonuses > 0) {
                         // Gloucester bonus: let the human choose which tile(s)
                         // to remove before the turn advances
@@ -1095,7 +1102,7 @@ class UIManager {
             case ACTIONS.LOAN: {
                 const result = this.logic.executeLoan(playerId, cardIndex);
                 if (result.success) {
-                    this.addLogEntry(playerId, `took £${LOAN_AMOUNT} loan`);
+                    this.addLogEntry(playerId, `бере позику £${LOAN_AMOUNT}`);
                 }
                 this.completeAction(result);
                 break;
@@ -1114,7 +1121,7 @@ class UIManager {
                 if (this.pendingData.scoutCards.length >= 3) {
                     const result = this.logic.executeScout(playerId, this.pendingData.scoutCards);
                     if (result.success) {
-                        this.addLogEntry(playerId, 'scouted (gained wild cards)');
+                        this.addLogEntry(playerId, 'проводить розвідку (отримує джокерів)');
                     }
                     this.completeAction(result);
                 } else {
@@ -1128,7 +1135,7 @@ class UIManager {
             case ACTIONS.PASS: {
                 const result = this.logic.executePass(playerId, cardIndex);
                 if (result.success) {
-                    this.addLogEntry(playerId, 'passed');
+                    this.addLogEntry(playerId, 'пасує');
                 }
                 this.completeAction(result);
                 break;
@@ -1154,7 +1161,7 @@ class UIManager {
             }
             const removed = this.logic.applyFreeDevelop(playerId, 1, type);
             if (removed.length) {
-                this.addLogEntry(playerId, `used merchant bonus: developed ${removed[0]}`);
+                this.addLogEntry(playerId, `бонус комерсанта: модернізує ${removed[0]}`);
             }
             this.resolveDevelopBonuses(playerId, count - 1, done);
         });
@@ -1163,23 +1170,23 @@ class UIManager {
     // Shows the choice and calls onPick with an industry type or 'skip'.
     pickFreeDevelop(playerId, onPick) {
         const types = this.logic.getDevelopableTypes(playerId);
-        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Merchant bonus: remove a tile from your mat for free (no iron cost), or skip.</p>';
+        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Бонус комерсанта: приберіть жетон з планшета без заліза або пропустіть.</p>';
         html += '<div class="choice-list">';
-        html += '<div class="choice-item" data-type="skip"><div class="choice-item-text"><div class="choice-item-name">Skip bonus</div></div></div>';
+        html += '<div class="choice-item" data-type="skip"><div class="choice-item-text"><div class="choice-item-name">Пропустити</div></div></div>';
         for (const t of types) {
             const display = INDUSTRY_DISPLAY[t.type];
             html += `
                 <div class="choice-item" data-type="${t.type}">
                     <div class="choice-item-icon">${display.icon}</div>
                     <div class="choice-item-text">
-                        <div class="choice-item-name">${display.name} Lv${t.level}</div>
+                        <div class="choice-item-name">${display.name} рів. ${t.level}</div>
                     </div>
                 </div>
             `;
         }
         html += '</div>';
 
-        this.showModal('Free Develop (Merchant Bonus)', html, () => {});
+        this.showModal('Безкоштовна модернізація', html, () => {});
 
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
             item.addEventListener('click', () => onPick(item.dataset.type));
@@ -1213,16 +1220,16 @@ class UIManager {
         this.state.lastRoundEvents = [];
 
         if (turnResult === 'endCanalEra') {
-            this.addLogEntry(null, 'Canal Era Scoring', 'era');
+            this.addLogEntry(null, 'Підрахунок епохи каналів', 'era');
             const scores = this.state.endCanalEra();
-            this.addLogEntry(null, 'Rail Era', 'era');
+            this.addLogEntry(null, 'Епоха залізниць', 'era');
             this.refresh();
-            this.showScoring('Canal Era Complete', scores);
+            this.showScoring('Епоху каналів завершено', scores);
             // runAITurnLoop() resumes from the scoring modal's Continue button
             // (see showScoring) — never auto-continue while it's blocking the screen.
             return;
         } else if (turnResult === 'endGame') {
-            this.addLogEntry(null, 'Final Scoring', 'era');
+            this.addLogEntry(null, 'Фінальний підрахунок', 'era');
             const scores = this.state.endGame();
             this.refresh();
             this.showGameOver(scores);
@@ -1231,7 +1238,7 @@ class UIManager {
             // Check if player changed - show transition
             const newPlayerId = this.state.currentPlayerId;
             if (newPlayerId !== previousPlayerId) {
-                this.addLogEntry(null, `${this.state.currentPlayer.name}'s turn`, 'system');
+                this.addLogEntry(null, `Хід: ${this.state.currentPlayer.name}`, 'system');
                 this.showTurnTransition(this.state.currentPlayer);
             }
         }
@@ -1374,7 +1381,7 @@ class UIManager {
         const overlay = document.getElementById('scoring-overlay');
         document.getElementById('scoring-title').textContent = title;
 
-        let html = '<table class="scoring-table"><thead><tr><th>Player</th><th>Link VP</th><th>Industry VP</th><th>Total VP</th></tr></thead><tbody>';
+        let html = '<table class="scoring-table"><thead><tr><th>Гравець</th><th>ПО за сполучення</th><th>ПО за підприємства</th><th>Разом ПО</th></tr></thead><tbody>';
         for (const s of scores) {
             const player = this.state.players[s.playerId];
             html += `<tr>
@@ -1412,7 +1419,7 @@ class UIManager {
             (this.state.getIncomeLevel(b.id) - this.state.getIncomeLevel(a.id)) ||
             (b.money - a.money));
 
-        let html = '<table class="scoring-table"><thead><tr><th>Rank</th><th>Player</th><th>VP</th><th>Income</th><th>Money</th></tr></thead><tbody>';
+        let html = '<table class="scoring-table"><thead><tr><th>Місце</th><th>Гравець</th><th>ПО</th><th>Прибуток</th><th>Гроші</th></tr></thead><tbody>';
         sorted.forEach((p, i) => {
             html += `<tr${i === 0 ? ' class="total-row"' : ''}>
                 <td>${i + 1}</td>

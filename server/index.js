@@ -25,7 +25,7 @@ function readJson(req) {
         req.on('data', chunk => {
             size += chunk.length;
             if (size > MAX_BODY) {
-                reject(new RequestError(413, 'Request is too large'));
+                reject(new RequestError(413, 'Завеликий запит'));
                 req.destroy();
                 return;
             }
@@ -38,7 +38,7 @@ function readJson(req) {
                 if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not an object');
                 resolve(body);
             } catch {
-                reject(new RequestError(400, 'Malformed request'));
+                reject(new RequestError(400, 'Некоректний запит'));
             }
         });
     });
@@ -78,7 +78,7 @@ function createLimiter(limit, windowMs) {
         if (hits.size > 5000) for (const [k, h] of hits) if (h.until < now) hits.delete(k);
         let entry = hits.get(key);
         if (!entry || entry.until < now) hits.set(key, entry = { count: 0, until: now + windowMs });
-        if (++entry.count > limit) throw new RequestError(429, 'Too many attempts. Wait a minute');
+        if (++entry.count > limit) throw new RequestError(429, 'Забагато спроб. Зачекайте хвилину');
     };
 }
 
@@ -128,7 +128,7 @@ function createServer({ dataDir = null, accessCode = '', aiDelayMs, maxRooms, en
         const body = await readJson(req);
         if (pathname === '/api/rooms') {
             limitEntry(req.socket.remoteAddress);
-            if (accessCode && !sameSecret(body.accessCode, accessCode)) throw new RequestError(403, 'Wrong access code');
+            if (accessCode && !sameSecret(body.accessCode, accessCode)) throw new RequestError(403, 'Неправильний код доступу');
             return sendJson(res, 201, rooms.create(body.name, body.playerCount));
         }
         if (command === 'join') {

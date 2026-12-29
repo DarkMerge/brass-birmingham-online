@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Brass: Birmingham</title>
-    <link rel="stylesheet" href="css/style.css?v=6">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Source+Sans+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="css/layouts.css?v=1">
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@400;500;700&family=Alegreya:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
 </head>
 <body>
     <!-- Setup Screen -->
@@ -13,11 +14,11 @@
         <div class="setup-container">
             <h1 class="game-title">Brass</h1>
             <h2 class="game-subtitle">Birmingham</h2>
-            <p class="game-tagline">An Economic Strategy Game &middot; 1770&ndash;1870</p>
+            <p class="game-tagline">Економічна стратегія &middot; 1770&ndash;1870</p>
 
             <div id="mode-tabs" class="mode-tabs hidden">
-                <button class="mode-btn" data-mode="online">Play online</button>
-                <button class="mode-btn" data-mode="local">One device</button>
+                <button class="mode-btn" data-mode="online">Грати онлайн</button>
+                <button class="mode-btn" data-mode="local">На одному пристрої</button>
             </div>
 
             <!-- Online game: shown only when the page is served by server/ -->
@@ -25,18 +26,18 @@
                 <div id="online-entry">
                     <button id="resume-btn" class="btn-primary hidden"></button>
                     <div class="form-group">
-                        <label for="online-name">Your name</label>
+                        <label for="online-name">Ваше імʼя</label>
                         <input type="text" id="online-name" class="text-input" maxlength="20" autocomplete="nickname">
                     </div>
                     <div class="form-group">
-                        <label for="join-code">Join a game</label>
+                        <label for="join-code">Приєднатися</label>
                         <div class="input-row">
-                            <input type="text" id="join-code" class="text-input code-input" maxlength="6" placeholder="Code" autocomplete="off">
-                            <button id="join-room-btn" class="btn-small">Join</button>
+                            <input type="text" id="join-code" class="text-input code-input" maxlength="6" placeholder="Код" autocomplete="off">
+                            <button id="join-room-btn" class="btn-small">Увійти</button>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>Or create a new one</label>
+                        <label>Або створіть нову гру</label>
                         <div class="player-count-selector">
                             <button class="count-btn online-count-btn" data-count="2">2</button>
                             <button class="count-btn online-count-btn" data-count="3">3</button>
@@ -44,50 +45,50 @@
                         </div>
                     </div>
                     <div id="access-code-group" class="form-group hidden">
-                        <label for="access-code">Access code</label>
+                        <label for="access-code">Код доступу</label>
                         <input type="password" id="access-code" class="text-input" autocomplete="off">
                     </div>
-                    <button id="create-room-btn" class="btn-primary">Create game</button>
+                    <button id="create-room-btn" class="btn-primary">Створити гру</button>
                     <p id="online-error" class="form-message" role="alert"></p>
                 </div>
 
                 <div id="lobby" class="hidden">
-                    <p class="lobby-code-line">Game code: <strong id="lobby-code"></strong></p>
+                    <p class="lobby-code-line">Код гри: <strong id="lobby-code"></strong></p>
                     <div id="lobby-seats" class="form-group player-name-inputs"></div>
                     <div class="form-group">
-                        <label for="invite-link">Invite friends</label>
+                        <label for="invite-link">Запросити друзів</label>
                         <div class="input-row">
                             <input type="text" id="invite-link" class="text-input" readonly>
-                            <button id="copy-invite-btn" class="btn-small">Copy</button>
+                            <button id="copy-invite-btn" class="btn-small">Копіювати</button>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="personal-link">Your personal link</label>
+                        <label for="personal-link">Ваше особисте посилання</label>
                         <div class="input-row">
                             <input type="password" id="personal-link" class="text-input" readonly>
-                            <button id="copy-personal-btn" class="btn-small">Copy</button>
+                            <button id="copy-personal-btn" class="btn-small">Копіювати</button>
                         </div>
-                        <p class="form-hint">Opens your seat on another device. Do not share it.</p>
+                        <p class="form-hint">Відкриває ваше місце на іншому пристрої. Нікому не давайте.</p>
                     </div>
                     <div id="host-controls">
                         <div id="ai-fill-group" class="form-group">
-                            <label for="lobby-difficulty">AI for empty seats</label>
+                            <label for="lobby-difficulty">Боти на вільні місця</label>
                             <select id="lobby-difficulty" class="text-input">
-                                <option value="easy">Easy</option>
-                                <option value="normal" selected>Normal</option>
-                                <option value="hard">Hard</option>
+                                <option value="easy">Легкі</option>
+                                <option value="normal" selected>Звичайні</option>
+                                <option value="hard">Складні</option>
                             </select>
                         </div>
-                        <button id="start-room-btn" class="btn-primary">Begin Game</button>
+                        <button id="start-room-btn" class="btn-primary">Почати гру</button>
                     </div>
-                    <p id="guest-note" class="form-message hidden">Waiting for the host to start the game</p>
+                    <p id="guest-note" class="form-message hidden">Чекаємо, поки господар почне гру</p>
                     <p id="lobby-error" class="form-message" role="status"></p>
                 </div>
             </div>
 
             <div id="local-form" class="setup-form">
                 <div class="form-group">
-                    <label>Number of Players</label>
+                    <label>Кількість гравців</label>
                     <div class="player-count-selector">
                         <button class="count-btn" data-count="2">2</button>
                         <button class="count-btn active" data-count="3">3</button>
@@ -96,11 +97,11 @@
                 </div>
 
                 <div id="player-names" class="form-group">
-                    <label>Player Names</label>
+                    <label>Імена гравців</label>
                     <div class="player-name-inputs"></div>
                 </div>
 
-                <button id="start-game-btn" class="btn-primary">Begin Game</button>
+                <button id="start-game-btn" class="btn-primary">Почати гру</button>
             </div>
         </div>
     </div>
@@ -110,8 +111,8 @@
         <!-- Top Bar -->
         <div id="top-bar">
             <div class="era-indicator">
-                <span id="era-label">Canal Era</span>
-                <span id="round-label">Round 1</span>
+                <span id="era-label">Епоха каналів</span>
+                <span id="round-label">Раунд 1</span>
             </div>
             <div class="turn-info">
                 <span id="current-player-label"></span>
@@ -120,11 +121,11 @@
             <div class="market-summary">
                 <div class="market-item" id="coal-market-summary">
                     <span class="market-icon coal-icon"></span>
-                    <span>Coal: <span id="coal-price">£1</span></span>
+                    <span>Вугілля: <span id="coal-price">£1</span></span>
                 </div>
                 <div class="market-item" id="iron-market-summary">
                     <span class="market-icon iron-icon"></span>
-                    <span>Iron: <span id="iron-price">£1</span></span>
+                    <span>Залізо: <span id="iron-price">£1</span></span>
                 </div>
             </div>
         </div>
@@ -134,21 +135,21 @@
             <div class="phase-steps">
                 <div class="phase-step" data-step="1">
                     <span class="phase-step-num">1</span>
-                    <span class="phase-step-label">Choose Action</span>
+                    <span class="phase-step-label">Дія</span>
                 </div>
                 <div class="phase-step-arrow">&#9654;</div>
                 <div class="phase-step" data-step="2">
                     <span class="phase-step-num">2</span>
-                    <span class="phase-step-label">Select Target</span>
+                    <span class="phase-step-label">Ціль</span>
                 </div>
                 <div class="phase-step-arrow">&#9654;</div>
                 <div class="phase-step" data-step="3">
                     <span class="phase-step-num">3</span>
-                    <span class="phase-step-label">Discard Card</span>
+                    <span class="phase-step-label">Скинути карту</span>
                 </div>
             </div>
-            <div class="phase-instruction" id="phase-instruction">Select an action to begin</div>
-            <button class="phase-cancel-btn" id="phase-cancel-btn">Cancel</button>
+            <div class="phase-instruction" id="phase-instruction">Виберіть дію</div>
+            <button class="phase-cancel-btn" id="phase-cancel-btn">Скасувати</button>
         </div>
 
         <!-- Main Game Area -->
@@ -158,6 +159,11 @@
                 <svg id="game-board" viewBox="-46 -46 992 942" preserveAspectRatio="xMidYMid meet">
                     <!-- Board content rendered by JS -->
                 </svg>
+                <div id="zoom-controls">
+                    <button type="button" data-zoom="1.3" title="Наблизити">+</button>
+                    <button type="button" data-zoom="0.7692" title="Віддалити">−</button>
+                    <button type="button" data-zoom="0" title="Уся карта">⤢</button>
+                </div>
             </div>
 
             <!-- Right Panel -->
@@ -167,17 +173,17 @@
 
                 <!-- Markets -->
                 <div id="markets-panel">
-                    <h3>Markets</h3>
+                    <h3>Ринки</h3>
                     <div id="coal-market" class="market">
                         <div class="market-header">
-                            <div class="market-label">Coal</div>
+                            <div class="market-label">Вугілля</div>
                             <div class="market-current-price" id="coal-current-price"></div>
                         </div>
                         <div class="market-track" id="coal-track"></div>
                     </div>
                     <div id="iron-market" class="market">
                         <div class="market-header">
-                            <div class="market-label">Iron</div>
+                            <div class="market-label">Залізо</div>
                             <div class="market-current-price" id="iron-current-price"></div>
                         </div>
                         <div class="market-track" id="iron-track"></div>
@@ -186,7 +192,7 @@
 
                 <!-- Game Log -->
                 <div id="game-log-panel">
-                    <h3>Game Log</h3>
+                    <h3>Журнал</h3>
                     <div id="game-log"></div>
                 </div>
             </div>
@@ -195,45 +201,45 @@
         <!-- Bottom Panel - Player Hand & Actions -->
         <div id="bottom-panel">
             <div id="hand-container">
-                <div class="hand-label">Your Hand</div>
+                <div class="hand-label">Ваші карти</div>
                 <div id="player-hand"></div>
             </div>
             <div id="action-panel">
-                <div class="action-label">Actions</div>
+                <div class="action-label">Дії</div>
                 <div id="action-buttons">
-                    <button class="action-btn action-build" data-action="build" title="Build an industry tile">
+                    <button class="action-btn action-build" data-action="build" title="Збудувати підприємство">
                         <span class="action-pip"></span>
-                        <span class="action-label-text">Build</span>
+                        <span class="action-label-text">Будувати</span>
                     </button>
-                    <button class="action-btn action-network" data-action="network" title="Build a canal or rail link">
+                    <button class="action-btn action-network" data-action="network" title="Прокласти канал або залізницю">
                         <span class="action-pip"></span>
-                        <span class="action-label-text">Network</span>
+                        <span class="action-label-text">Сполучити</span>
                     </button>
-                    <button class="action-btn action-develop" data-action="develop" title="Remove lower-level tiles">
+                    <button class="action-btn action-develop" data-action="develop" title="Прибрати жетони нижчих рівнів">
                         <span class="action-pip"></span>
-                        <span class="action-label-text">Develop</span>
+                        <span class="action-label-text">Модерніз.</span>
                     </button>
-                    <button class="action-btn action-sell" data-action="sell" title="Sell cotton, goods, or pottery">
+                    <button class="action-btn action-sell" data-action="sell" title="Продати тканину, товари або посуд">
                         <span class="action-pip"></span>
-                        <span class="action-label-text">Sell</span>
+                        <span class="action-label-text">Продати</span>
                     </button>
-                    <button class="action-btn action-loan" data-action="loan" title="Take a £30 loan">
+                    <button class="action-btn action-loan" data-action="loan" title="Взяти позику £30">
                         <span class="action-pip"></span>
-                        <span class="action-label-text">Loan</span>
+                        <span class="action-label-text">Позика</span>
                     </button>
-                    <button class="action-btn action-scout" data-action="scout" title="Trade 3 cards for 2 wild cards">
+                    <button class="action-btn action-scout" data-action="scout" title="Обміняти 3 карти на 2 джокери">
                         <span class="action-pip"></span>
-                        <span class="action-label-text">Scout</span>
+                        <span class="action-label-text">Розвідка</span>
                     </button>
-                    <button class="action-btn action-pass pass-btn" data-action="pass" title="Pass (discard a card)">
+                    <button class="action-btn action-pass pass-btn" data-action="pass" title="Пас (скинути карту)">
                         <span class="action-pip"></span>
-                        <span class="action-label-text">Pass</span>
+                        <span class="action-label-text">Пас</span>
                     </button>
                 </div>
             </div>
             <!-- Player Mat (industry tiles remaining) -->
             <div id="player-mat-container">
-                <div class="mat-label">Your Industries</div>
+                <div class="mat-label">Ваші підприємства</div>
                 <div id="player-mat"></div>
             </div>
         </div>
@@ -251,7 +257,7 @@
         </div>
     </div>
 
-    <div id="connection-banner" class="hidden">Connection lost. Reconnecting…</div>
+    <div id="connection-banner" class="hidden">Звʼязок втрачено. Підключаємося знову…</div>
 
     <!-- Toast Notifications -->
     <div id="toast-container"></div>
@@ -259,18 +265,18 @@
     <!-- Scoring Overlay -->
     <div id="scoring-overlay" class="hidden">
         <div class="scoring-content">
-            <h2 id="scoring-title">Era Scoring</h2>
+            <h2 id="scoring-title">Підрахунок епохи</h2>
             <div id="scoring-details"></div>
-            <button id="scoring-continue-btn" class="btn-primary">Continue</button>
+            <button id="scoring-continue-btn" class="btn-primary">Далі</button>
         </div>
     </div>
 
     <!-- Game Over Overlay -->
     <div id="gameover-overlay" class="hidden">
         <div class="gameover-content">
-            <h1>Game Over</h1>
+            <h1>Гру завершено</h1>
             <div id="final-scores"></div>
-            <button id="new-game-btn" class="btn-primary">New Game</button>
+            <button id="new-game-btn" class="btn-primary">Нова гра</button>
         </div>
     </div>
 
@@ -278,21 +284,23 @@
     <div id="turn-transition" class="hidden">
         <div class="turn-transition-content">
             <div class="turn-transition-name" id="turn-transition-name"></div>
-            <div class="turn-transition-subtitle">Your Turn</div>
+            <div class="turn-transition-subtitle">Ваш хід</div>
         </div>
     </div>
 
     <!-- Scripts -->
-    <script src="js/gameData.js?v=3"></script>
-    <script src="js/industryIcons.js?v=3"></script>
-    <script src="js/gameState.js?v=3"></script>
-    <script src="js/gameLogic.js?v=3"></script>
+    <script src="js/layout.js?v=1"></script>
+    <script src="js/gameData.js?v=9"></script>
+    <script src="js/industryIcons.js?v=9"></script>
+    <script src="js/gameState.js?v=9"></script>
+    <script src="js/gameLogic.js?v=9"></script>
     <script src="js/aiPlayer.js?v=3"></script>
-    <script src="js/actionIcons.js?v=3"></script>
+    <script src="js/actionIcons.js?v=9"></script>
     <script src="js/boardAssets.js?v=3"></script>
-    <script src="js/boardRenderer.js?v=3"></script>
-    <script src="js/uiManager.js?v=4"></script>
-    <script src="js/main.js?v=4"></script>
-    <script src="js/online.js?v=1"></script>
+    <script src="js/boardRenderer.js?v=4"></script>
+    <script src="js/boardExtras.js?v=1"></script>
+    <script src="js/uiManager.js?v=9"></script>
+    <script src="js/main.js?v=9"></script>
+    <script src="js/online.js?v=9"></script>
 </body>
 </html>

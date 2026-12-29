@@ -156,7 +156,7 @@ class GameState {
             deck.push({
                 type: CARD_TYPES.INDUSTRY,
                 industryTypes: [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.MANUFACTURER],
-                name: 'Cotton Mill / Manufacturer',
+                name: 'Фабрика / Мануфактура',
             });
         }
 
@@ -713,7 +713,7 @@ class GameState {
             this.lastRoundEvents.push({
                 type: 'shortfall-sale',
                 playerId: player.id,
-                message: `sold ${INDUSTRY_DISPLAY[cand.tile.type].name} Lv${cand.tile.tileData.level} for £${refund} to cover income shortfall`,
+                message: `продає підприємство «${INDUSTRY_DISPLAY[cand.tile.type].name}» (рів. ${cand.tile.tileData.level}) за £${refund}, щоб покрити нестачу`,
             });
         }
 
@@ -725,7 +725,7 @@ class GameState {
             this.lastRoundEvents.push({
                 type: 'shortfall-vp',
                 playerId: player.id,
-                message: `could not pay income shortfall — lost ${vpLoss} VP`,
+                message: `не покриває нестачу і втрачає ${vpLoss} ПО`,
             });
         }
     }

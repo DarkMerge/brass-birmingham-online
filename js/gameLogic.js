@@ -226,10 +226,10 @@ class GameLogic {
         // internally, so calling useNextTile first would advance the tile pointer and
         // compute cost for the wrong (next-level) tile.
         const cost = this.calculateBuildCost(playerId, industryType, cityId);
-        if (!cost) return { success: false, message: 'Cannot afford this build' };
+        if (!cost) return { success: false, message: 'Бракує коштів на будівництво' };
 
         const tileData = this.state.useNextTile(playerId, industryType);
-        if (!tileData) return { success: false, message: 'No tile available' };
+        if (!tileData) return { success: false, message: 'Немає вільного жетона' };
 
         this.state.spendMoney(playerId, cost.total);
 
@@ -314,10 +314,10 @@ class GameLogic {
         this.discardCard(playerId, cardIndex);
 
         const locName = isFarm ? BREWERY_FARMS[cityId].name : CITIES[cityId].name;
-        let message = `Built ${INDUSTRY_DISPLAY[industryType].name} Level ${tileData.level} in ${locName}`;
+        let message = `Будує: ${INDUSTRY_DISPLAY[industryType].name}, рів. ${tileData.level} — ${locName}`;
         if (marketSale && marketSale.cubesMoved > 0) {
-            message += ` — sold ${marketSale.cubesMoved} to market for £${marketSale.moneyGained}`;
-            if (marketSale.flipped) message += ' (tile flipped!)';
+            message += `; продано на ринок: ${marketSale.cubesMoved} за £${marketSale.moneyGained}`;
+            if (marketSale.flipped) message += ' (жетон перевернуто)';
         }
         return { success: true, message };
     }
@@ -401,7 +401,7 @@ class GameLogic {
     executeNetwork(playerId, connectionId, cardIndex) {
         const player = this.state.players[playerId];
         const conn = CONNECTIONS.find(c => c.id === connectionId);
-        if (!conn) return { success: false, message: 'Invalid connection' };
+        if (!conn) return { success: false, message: 'Неправильне сполучення' };
 
         const era = this.state.era;
         const linkType = era === ERA.CANAL ? 'canal' : 'rail';
@@ -443,7 +443,7 @@ class GameLogic {
         const city1 = CITIES[conn.cities[0]]?.name || MERCHANTS[conn.cities[0]]?.name || conn.cities[0];
         const city2 = CITIES[conn.cities[1]]?.name || MERCHANTS[conn.cities[1]]?.name || conn.cities[1];
 
-        return { success: true, message: `Built ${linkType} link: ${city1} - ${city2}` };
+        return { success: true, message: `Прокладає ${linkType === 'canal' ? 'канал' : 'залізницю'}: ${city1} — ${city2}` };
     }
 
     // ------------------------------------------------------------------
@@ -546,11 +546,11 @@ class GameLogic {
         const player = this.state.players[playerId];
         const conn1 = CONNECTIONS.find(c => c.id === connectionId1);
         const conn2 = CONNECTIONS.find(c => c.id === connectionId2);
-        if (!conn1 || !conn2) return { success: false, message: 'Invalid connection' };
-        if (this.state.era !== ERA.RAIL) return { success: false, message: 'Double links are Rail Era only' };
-        if (player.linksRemaining.rail < 2) return { success: false, message: 'Not enough rail links' };
+        if (!conn1 || !conn2) return { success: false, message: 'Неправильне сполучення' };
+        if (this.state.era !== ERA.RAIL) return { success: false, message: 'Подвійне сполучення лише в епоху залізниць' };
+        if (player.linksRemaining.rail < 2) return { success: false, message: 'Бракує жетонів залізниць' };
         if (this.state.boardLinks[connectionId1] || this.state.boardLinks[connectionId2]) {
-            return { success: false, message: 'Connection already built' };
+            return { success: false, message: 'Сполучення вже збудоване' };
         }
 
         // --- Validation phase: place links and dry-run coal consumption ---
@@ -582,32 +582,32 @@ class GameLogic {
         if (!hasNoTiles &&
             !this.state.isInNetwork(playerId, conn1.cities[0]) &&
             !this.state.isInNetwork(playerId, conn1.cities[1])) {
-            return fail('First link is not adjacent to your network');
+            return fail('Перше сполучення не прилягає до вашої мережі');
         }
         this.state.boardLinks[connectionId1] = { playerId, type: 'rail' };
         undo.push(() => delete this.state.boardLinks[connectionId1]);
 
         const coalSrc1 = this.findCheapestCoalForLink(conn1, playerId);
-        if (!coalSrc1) return fail('No coal for first link');
+        if (!coalSrc1) return fail('Немає вугілля для першого сполучення');
         let totalCost = RAIL_DOUBLE_LINK_COST + (coalSrc1.free ? 0 : coalSrc1.price);
         dryConsumeCoal(coalSrc1);
 
         // Link 2: adjacency with link 1 on the board, then coal + beer
         if (!this.state.isInNetwork(playerId, conn2.cities[0]) &&
             !this.state.isInNetwork(playerId, conn2.cities[1])) {
-            return fail('Second link is not adjacent to your network');
+            return fail('Друге сполучення не прилягає до вашої мережі');
         }
         this.state.boardLinks[connectionId2] = { playerId, type: 'rail' };
         undo.push(() => delete this.state.boardLinks[connectionId2]);
 
         const coalSrc2 = this.findCheapestCoalForLink(conn2, playerId);
-        if (!coalSrc2) return fail('No coal for second link');
+        if (!coalSrc2) return fail('Немає вугілля для другого сполучення');
         totalCost += coalSrc2.free ? 0 : coalSrc2.price;
         dryConsumeCoal(coalSrc2);
 
         const beer = this.findBeerForLink(playerId, conn2);
-        if (!beer) return fail('No beer available for the second link');
-        if (totalCost > player.money) return fail('Cannot afford both links');
+        if (!beer) return fail('Немає пива для другого сполучення');
+        if (totalCost > player.money) return fail('Бракує коштів на два сполучення');
 
         // --- Commit ---
         // Flip any mines the dry-run emptied (grants their owner income)
@@ -622,7 +622,7 @@ class GameLogic {
         const name = id => CITIES[id]?.name || MERCHANTS[id]?.name || id;
         return {
             success: true,
-            message: `Built 2 rail links: ${name(conn1.cities[0])} - ${name(conn1.cities[1])} and ${name(conn2.cities[0])} - ${name(conn2.cities[1])} (1 beer consumed)`,
+            message: `Прокладає 2 залізниці: ${name(conn1.cities[0])} — ${name(conn1.cities[1])} та ${name(conn2.cities[0])} — ${name(conn2.cities[1])} (витрачено 1 пиво)`,
         };
     }
 
@@ -697,7 +697,7 @@ class GameLogic {
         const tilesToDevelop = industryType2 ? 2 : 1;
         const ironSources = this.state.findIronSource(playerId);
         if (ironSources.length < tilesToDevelop) {
-            return { success: false, message: 'Not enough iron available' };
+            return { success: false, message: 'Бракує заліза' };
         }
 
         // Pre-check: can player afford market iron for each unit needed?
@@ -706,7 +706,7 @@ class GameLogic {
             if (!ironSources[i].free) moneyNeeded += ironSources[i].price;
         }
         if (moneyNeeded > player.money) {
-            return { success: false, message: 'Cannot afford market iron' };
+            return { success: false, message: 'Бракує коштів на залізо з ринку' };
         }
 
         // Consume iron (1 per tile developed)
@@ -732,8 +732,8 @@ class GameLogic {
         // Discard card
         this.discardCard(playerId, cardIndex);
 
-        let msg = `Developed ${INDUSTRY_DISPLAY[industryType1].name}`;
-        if (tile2) msg += ` and ${INDUSTRY_DISPLAY[industryType2].name}`;
+        let msg = `Модернізує: ${INDUSTRY_DISPLAY[industryType1].name}`;
+        if (tile2) msg += ` і ${INDUSTRY_DISPLAY[industryType2].name}`;
 
         return { success: true, message: msg };
     }
@@ -845,7 +845,7 @@ class GameLogic {
                     switch (merchData.bonusType) {
                         case 'vp':
                             player.vp += merchData.bonusAmount;
-                            notes.push(`+${merchData.bonusAmount} VP (${merchData.name})`);
+                            notes.push(`+${merchData.bonusAmount} ПО (${merchData.name})`);
                             break;
                         case 'money':
                             player.money += merchData.bonusAmount;
@@ -853,15 +853,15 @@ class GameLogic {
                             break;
                         case 'income':
                             this.state.advanceIncomeSpaces(playerId, merchData.bonusAmount);
-                            notes.push(`+${merchData.bonusAmount} income spaces (${merchData.name})`);
+                            notes.push(`+${merchData.bonusAmount} поділки прибутку (${merchData.name})`);
                             break;
                         case 'develop':
                             if (options.autoResolveDevelop) {
                                 const removed = this.applyFreeDevelop(playerId, merchData.bonusAmount);
-                                if (removed.length) notes.push(`free develop: ${removed.join(', ')}`);
+                                if (removed.length) notes.push(`безкоштовна модернізація: ${removed.join(', ')}`);
                             } else {
                                 pendingDevelopBonuses += merchData.bonusAmount;
-                                notes.push(`free develop earned (${merchData.name})`);
+                                notes.push(`безкоштовна модернізація (${merchData.name})`);
                             }
                             break;
                     }
@@ -880,13 +880,13 @@ class GameLogic {
             // Flip the tile (advances income by the tile's spaces)
             this.state.flipTile(key, tile);
 
-            let line = `Sold ${INDUSTRY_DISPLAY[tile.type].name} Lv${tile.tileData.level}`;
+            let line = `Продає: ${INDUSTRY_DISPLAY[tile.type].name}, рів. ${tile.tileData.level}`;
             if (notes.length) line += ` [${notes.join('; ')}]`;
             results.push(line);
         }
 
         if (results.length === 0) {
-            return { success: false, message: 'Nothing could be sold' };
+            return { success: false, message: 'Нічого не вдалося продати' };
         }
 
         // Discard card
@@ -905,7 +905,7 @@ class GameLogic {
 
     executeLoan(playerId, cardIndex) {
         if (!this.state.canTakeLoan(playerId)) {
-            return { success: false, message: 'A loan cannot take your income below -10' };
+            return { success: false, message: 'Позика не може опустити прибуток нижче −10' };
         }
         const player = this.state.players[playerId];
         player.money += LOAN_AMOUNT;
@@ -913,7 +913,7 @@ class GameLogic {
 
         this.discardCard(playerId, cardIndex);
 
-        return { success: true, message: `Took £${LOAN_AMOUNT} loan (income -${LOAN_INCOME_PENALTY} levels)` };
+        return { success: true, message: `Бере позику £${LOAN_AMOUNT} (прибуток −${LOAN_INCOME_PENALTY} рівні)` };
     }
 
     // ========================================================================
@@ -936,7 +936,7 @@ class GameLogic {
         const player = this.state.players[playerId];
 
         if (cardIndices.length !== 3) {
-            return { success: false, message: 'Must discard exactly 3 cards' };
+            return { success: false, message: 'Треба скинути рівно 3 карти' };
         }
 
         // Remove cards in reverse index order to maintain indices
@@ -948,11 +948,11 @@ class GameLogic {
         // Give wild cards
         player.hand.push({
             type: CARD_TYPES.WILD_LOCATION,
-            name: 'Wild Location',
+            name: 'Джокер-локація',
         });
         player.hand.push({
             type: CARD_TYPES.WILD_INDUSTRY,
-            name: 'Wild Industry',
+            name: 'Джокер-підприємство',
         });
 
         player.hasWildLocation = true;
@@ -961,7 +961,7 @@ class GameLogic {
         this.state.wildLocationPile--;
         this.state.wildIndustryPile--;
 
-        return { success: true, message: 'Scouted: gained Wild Location + Wild Industry' };
+        return { success: true, message: 'Розвідка: отримано обох джокерів' };
     }
 
     // ========================================================================
@@ -970,7 +970,7 @@ class GameLogic {
 
     executePass(playerId, cardIndex) {
         this.discardCard(playerId, cardIndex);
-        return { success: true, message: 'Passed' };
+        return { success: true, message: 'Пасує' };
     }
 
     // ========================================================================
@@ -996,7 +996,7 @@ class GameLogic {
                 pick = types[0];
             }
             this.state.developTile(playerId, pick.type);
-            removed.push(`${INDUSTRY_DISPLAY[pick.type].name} Lv${pick.level}`);
+            removed.push(`${INDUSTRY_DISPLAY[pick.type].name}, рів. ${pick.level}`);
         }
         return removed;
     }
@@ -1007,42 +1007,42 @@ class GameLogic {
 
     getDisabledReason(action, playerId) {
         const player = this.state.players[playerId];
-        if (player.hand.length === 0) return 'Hand is empty';
+        if (player.hand.length === 0) return 'Немає карт на руці';
 
         switch (action) {
             case ACTIONS.BUILD:
                 if (this.getValidBuildTargets(playerId).length === 0) {
-                    return 'No valid build locations';
+                    return 'Немає де будувати';
                 }
                 return null;
             case ACTIONS.NETWORK: {
                 const era = this.state.era;
-                if (era === ERA.CANAL && player.linksRemaining.canal <= 0) return 'No canal links remaining';
-                if (era === ERA.RAIL && player.linksRemaining.rail <= 0) return 'No rail links remaining';
-                if (this.getValidNetworkTargets(playerId).length === 0) return 'No valid connections available';
+                if (era === ERA.CANAL && player.linksRemaining.canal <= 0) return 'Не лишилося жетонів каналів';
+                if (era === ERA.RAIL && player.linksRemaining.rail <= 0) return 'Не лишилося жетонів залізниць';
+                if (this.getValidNetworkTargets(playerId).length === 0) return 'Немає доступних сполучень';
                 return null;
             }
             case ACTIONS.DEVELOP: {
                 const ironSources = this.state.findIronSource(playerId);
-                if (ironSources.length === 0) return 'No iron available';
-                if (!this.canDevelop(playerId)) return 'No developable tiles on your mat';
+                if (ironSources.length === 0) return 'Немає заліза';
+                if (!this.canDevelop(playerId)) return 'Немає жетонів для модернізації';
                 return null;
             }
             case ACTIONS.SELL:
-                if (this.getValidSellTargets(playerId).length === 0) return 'No industries ready to sell';
+                if (this.getValidSellTargets(playerId).length === 0) return 'Немає що продавати';
                 return null;
             case ACTIONS.LOAN:
-                if (!this.state.canTakeLoan(playerId)) return 'Income too low — a loan cannot drop it below -10';
+                if (!this.state.canTakeLoan(playerId)) return 'Замалий прибуток: позика не може опустити його нижче −10';
                 return null;
             case ACTIONS.SCOUT:
-                if (player.hand.length < 3) return 'Need at least 3 cards';
-                if (player.hasWildLocation || player.hasWildIndustry) return 'Already have wild cards';
-                if (this.state.wildLocationPile <= 0 || this.state.wildIndustryPile <= 0) return 'No wild cards available';
+                if (player.hand.length < 3) return 'Потрібно щонайменше 3 карти';
+                if (player.hasWildLocation || player.hasWildIndustry) return 'У вас уже є джокер';
+                if (this.state.wildLocationPile <= 0 || this.state.wildIndustryPile <= 0) return 'Джокерів не лишилося';
                 return null;
             case ACTIONS.PASS:
                 return null;
             default:
-                return 'Unknown action';
+                return 'Невідома дія';
         }
     }
 

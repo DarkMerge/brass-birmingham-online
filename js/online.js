@@ -56,7 +56,7 @@ class OnlineUIManager extends UIManager {
     showSnapshot(snapshot) {
         this.refresh();
         this.renderLog();
-        document.title = this.canAct() ? '● Your turn — Brass' : 'Brass: Birmingham';
+        document.title = this.canAct() ? '● Ваш хід — Brass' : 'Brass: Birmingham';
 
         const { scoring } = snapshot.game;
         if (this.state.gameOver) {
@@ -89,8 +89,8 @@ class OnlineUIManager extends UIManager {
     }
 
     turnSubtitle(player) {
-        if (player.id === this.seat) return 'Your Turn';
-        return player.isAI ? 'AI Turn' : 'Is Playing';
+        if (player.id === this.seat) return 'Ваш хід';
+        return player.isAI ? 'Хід бота' : 'Ходить';
     }
 
     runAITurnLoop() {} // the server plays the AI seats
@@ -100,7 +100,7 @@ class OnlineUIManager extends UIManager {
         if (this.canAct()) return;
         document.querySelectorAll('.action-btn').forEach(btn => {
             btn.disabled = true;
-            btn.title = 'Wait for your turn';
+            btn.title = 'Дочекайтеся свого ходу';
         });
     }
 
@@ -108,10 +108,10 @@ class OnlineUIManager extends UIManager {
         super.updatePlayerPanels();
         document.querySelectorAll('#player-panels .player-panel').forEach((panel, i) => {
             const name = panel.querySelector('.player-panel-name');
-            const note = i === this.seat ? 'you' : (this.seats[i] && !this.seats[i].online ? 'offline' : '');
+            const note = i === this.seat ? 'ви' : (this.seats[i] && !this.seats[i].online ? 'не в мережі' : '');
             if (!note) return;
             const chip = document.createElement('span');
-            chip.className = `seat-chip${note === 'offline' ? ' offline' : ''}`;
+            chip.className = `seat-chip${note === 'не в мережі' ? ' offline' : ''}`;
             chip.textContent = note;
             name.append(' ', chip);
         });
@@ -193,10 +193,10 @@ const OnlineApi = {
                 body: JSON.stringify(body),
             });
         } catch {
-            throw new Error('No connection to the server');
+            throw new Error('Немає звʼязку з сервером');
         }
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || 'Server error');
+        if (!response.ok) throw new Error(result.error || 'Помилка сервера');
         return result;
     },
 
@@ -232,7 +232,7 @@ const OnlineApi = {
                 buffer = lines.pop();
                 for (const line of lines.filter(Boolean)) {
                     const message = JSON.parse(line);
-                    if (message.closed) return 'You were removed from this game';
+                    if (message.closed) return 'Вас прибрали з цієї гри';
                     onSnapshot(message);
                 }
             }
@@ -282,7 +282,7 @@ const Online = {
         }));
         this.el('join-room-btn').addEventListener('click', () => {
             const code = this.el('join-code').value.trim().toUpperCase();
-            if (!/^[A-Z0-9]{6}$/.test(code)) return this.showError('Enter the 6-character game code');
+            if (!/^[A-Z0-9]{6}$/.test(code)) return this.showError('Введіть код гри з 6 символів');
             this.enter(`rooms/${code}/join`, { name: this.el('online-name').value });
         });
         this.el('start-room-btn').addEventListener('click', () => this.lobbyCommand('start', {
@@ -326,7 +326,7 @@ const Online = {
         const [last] = Object.entries(seats).sort((a, b) => b[1].savedAt - a[1].savedAt);
         if (code || !last) return;
         const button = this.el('resume-btn');
-        button.textContent = `Return to game ${last[0]}`;
+        button.textContent = `Повернутися в гру ${last[0]}`;
         button.classList.remove('hidden');
         button.addEventListener('click', () => this.connect({ code: last[0], token: last[1].token }));
     },
@@ -420,12 +420,12 @@ const Online = {
             swatch.style.background = PLAYER_COLORS[i];
             const name = document.createElement('span');
             name.className = `lobby-seat-name${s ? '' : ' empty'}`;
-            name.textContent = s ? `${s.name}${i === seat ? ' (you)' : ''}${s.online ? '' : ' — offline'}` : 'Waiting for a player…';
+            name.textContent = s ? `${s.name}${i === seat ? ' (ви)' : ''}${s.online ? '' : ' — не в мережі'}` : 'Чекаємо на гравця…';
             row.append(swatch, name);
             if (s && i !== 0 && (seat === 0 || seat === i)) {
                 const remove = document.createElement('button');
                 remove.className = 'btn-small';
-                remove.textContent = i === seat ? 'Leave' : 'Remove';
+                remove.textContent = i === seat ? 'Вийти' : 'Прибрати';
                 remove.addEventListener('click', () => this.lobbyCommand('remove', { seat: i }));
                 row.append(remove);
             }
@@ -437,7 +437,7 @@ const Online = {
         this.el('host-controls').classList.toggle('hidden', !isHost);
         this.el('guest-note').classList.toggle('hidden', isHost);
         this.el('ai-fill-group').classList.toggle('hidden', empty === 0);
-        this.el('start-room-btn').textContent = empty ? `Start with ${empty} AI` : 'Begin Game';
+        this.el('start-room-btn').textContent = empty ? `Почати, ботів: ${empty}` : 'Почати гру';
     },
 
     // navigator.clipboard is missing on plain http, so select the text as well
@@ -451,7 +451,7 @@ const Online = {
         } catch {
             copied = document.execCommand('copy');
         }
-        this.el('lobby-error').textContent = copied ? 'Link copied' : 'Press Ctrl+C to copy the link';
+        this.el('lobby-error').textContent = copied ? 'Посилання скопійовано' : 'Натисніть Ctrl+C, щоб скопіювати';
     },
 };
 

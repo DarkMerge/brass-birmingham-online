@@ -40,8 +40,8 @@ function createGame(players) {
             players.map(p => p.name),
             players.map(p => ({ isAI: p.isAI, difficulty: p.difficulty }))),
         log: [
-            { playerId: null, message: 'Canal Era', type: 'era', timestamp: Date.now() },
-            { playerId: null, message: `Game started with ${players.length} players`, type: 'system', timestamp: Date.now() },
+            { playerId: null, message: 'Епоха каналів', type: 'era', timestamp: Date.now() },
+            { playerId: null, message: `Гра почалася, гравців: ${players.length}`, type: 'system', timestamp: Date.now() },
         ],
         pendingBonus: null, // { seat, count }: free develops the seller still has to pick
         scoring: null,      // { id, title, scores } of the latest era scoring
@@ -53,13 +53,13 @@ const plainObject = value => (value && typeof value === 'object' && !Array.isArr
 
 function validateDevelop(state, logic, seat, type1, type2) {
     const developable = logic.getDevelopableTypes(seat).map(t => t.type);
-    if (!developable.includes(type1)) throw new RuleError('That tile cannot be developed');
+    if (!developable.includes(type1)) throw new RuleError('Цей жетон не можна модернізувати');
     if (type2 === null) return;
     if (type2 === type1) {
         const second = state.players[seat].industryTiles[type1].filter(t => !t.used)[1];
-        if (!second || !second.canDevelop) throw new RuleError('The second tile cannot be developed');
+        if (!second || !second.canDevelop) throw new RuleError('Другий жетон не можна модернізувати');
     } else if (!developable.includes(type2)) {
-        throw new RuleError('The second tile cannot be developed');
+        throw new RuleError('Другий жетон не можна модернізувати');
     }
 }
 
@@ -71,7 +71,7 @@ function applyAction(state, seat, action, rawData, cardIndex) {
     const checkCard = (target = null) => {
         if (!isIndex(cardIndex, player.hand.length) ||
             !logic.getValidCardsForAction(seat, action, target).includes(cardIndex)) {
-            throw new RuleError('That card cannot be used for this action');
+            throw new RuleError('Ця карта не підходить для дії');
         }
     };
     let result;
@@ -81,28 +81,28 @@ function applyAction(state, seat, action, rawData, cardIndex) {
         case ACTIONS.BUILD: {
             const target = logic.getValidBuildTargets(seat).find(t =>
                 t.cityId === data.cityId && t.slotIndex === data.slotIndex && t.industryType === data.industryType);
-            if (!target) throw new RuleError('You cannot build there');
+            if (!target) throw new RuleError('Тут не можна будувати');
             checkCard(target);
             result = logic.executeBuild(seat, target.cityId, target.slotIndex, target.industryType, cardIndex);
             const place = (CITIES[target.cityId] || BREWERY_FARMS[target.cityId]).name;
-            message = `built ${INDUSTRY_DISPLAY[target.industryType].name} in ${place}`;
+            message = `будує: ${INDUSTRY_DISPLAY[target.industryType].name} — ${place}`;
             break;
         }
         case ACTIONS.NETWORK: {
             if (!logic.getValidNetworkTargets(seat).some(t => t.connectionId === data.connectionId)) {
-                throw new RuleError('You cannot build that link');
+                throw new RuleError('Це сполучення збудувати не можна');
             }
             checkCard();
             if (data.connectionId2 !== undefined && data.connectionId2 !== null) {
                 if (!logic.getValidSecondRailLinks(seat, data.connectionId)
                     .some(t => t.connectionId === data.connectionId2)) {
-                    throw new RuleError('You cannot build that second link');
+                    throw new RuleError('Друге сполучення збудувати не можна');
                 }
                 result = logic.executeNetworkDouble(seat, data.connectionId, data.connectionId2, cardIndex);
             } else {
                 result = logic.executeNetwork(seat, data.connectionId, cardIndex);
             }
-            message = result.message.replace(/^Built /, 'built ');
+            message = result.message;
             break;
         }
         case ACTIONS.DEVELOP: {
@@ -110,7 +110,7 @@ function applyAction(state, seat, action, rawData, cardIndex) {
             validateDevelop(state, logic, seat, data.industryType1, type2);
             checkCard();
             result = logic.executeDevelop(seat, data.industryType1, type2, cardIndex);
-            message = result.message.toLowerCase();
+            message = result.message;
             break;
         }
         case ACTIONS.SELL: {
@@ -118,7 +118,7 @@ function applyAction(state, seat, action, rawData, cardIndex) {
             const keys = plan.map(entry => entry.key);
             const sellable = logic.getValidSellTargets(seat).map(t => t.key);
             if (!keys.length || new Set(keys).size !== keys.length || !keys.every(k => sellable.includes(k))) {
-                throw new RuleError('Those industries cannot be sold');
+                throw new RuleError('Ці підприємства зараз не продати');
             }
             checkCard();
             result = logic.executeSell(
@@ -129,33 +129,33 @@ function applyAction(state, seat, action, rawData, cardIndex) {
             // executeSell skips a tile it cannot pay beer for, after possibly
             // spending a merchant barrel on it. Refuse the whole sale instead.
             if (result.success && !keys.every(k => state.boardIndustries[k].flipped)) {
-                throw new RuleError('Not enough beer to sell all of those at once');
+                throw new RuleError('Бракує пива, щоб продати все одразу');
             }
-            message = result.message.toLowerCase();
+            message = result.message;
             break;
         }
         case ACTIONS.LOAN:
             checkCard();
             result = logic.executeLoan(seat, cardIndex);
-            message = `took £${LOAN_AMOUNT} loan`;
+            message = `бере позику £${LOAN_AMOUNT}`;
             break;
         case ACTIONS.SCOUT: {
             const cards = Array.isArray(data.scoutCards) ? data.scoutCards : [];
-            if (!logic.canScout(seat)) throw new RuleError('You cannot scout now');
+            if (!logic.canScout(seat)) throw new RuleError('Зараз розвідка недоступна');
             if (cards.length !== 3 || new Set(cards).size !== 3 || !cards.every(c => isIndex(c, player.hand.length))) {
-                throw new RuleError('Choose 3 different cards to discard');
+                throw new RuleError('Виберіть 3 різні карти');
             }
             result = logic.executeScout(seat, cards);
-            message = 'scouted (gained wild cards)';
+            message = 'проводить розвідку (отримує джокерів)';
             break;
         }
         case ACTIONS.PASS:
             checkCard();
             result = logic.executePass(seat, cardIndex);
-            message = 'passed';
+            message = 'пасує';
             break;
         default:
-            throw new RuleError('Unknown action');
+            throw new RuleError('Невідома дія');
     }
 
     if (!result.success) throw new RuleError(result.message);
@@ -176,25 +176,25 @@ function finishAction(game) {
     state.lastRoundEvents = [];
 
     if (turnResult === 'endCanalEra') {
-        addLog(game, null, 'Canal Era Scoring', 'era');
-        game.scoring = { id: 1, title: 'Canal Era Complete', scores: state.endCanalEra() };
-        addLog(game, null, 'Rail Era', 'era');
+        addLog(game, null, 'Підрахунок епохи каналів', 'era');
+        game.scoring = { id: 1, title: 'Епоху каналів завершено', scores: state.endCanalEra() };
+        addLog(game, null, 'Епоха залізниць', 'era');
     } else if (turnResult === 'endGame') {
-        addLog(game, null, 'Final Scoring', 'era');
-        game.scoring = { id: 2, title: 'Rail Era Complete', scores: state.endGame() };
+        addLog(game, null, 'Фінальний підрахунок', 'era');
+        game.scoring = { id: 2, title: 'Епоху залізниць завершено', scores: state.endGame() };
     } else if (state.currentPlayerId !== before) {
-        addLog(game, null, `${state.currentPlayer.name}'s turn`, 'system');
+        addLog(game, null, `Хід: ${state.currentPlayer.name}`, 'system');
     }
 }
 
 function assertTurn(game, seat) {
-    if (game.state.gameOver) throw new RuleError('The game is over');
-    if (game.state.currentPlayerId !== seat) throw new RuleError('It is not your turn');
+    if (game.state.gameOver) throw new RuleError('Гру завершено');
+    if (game.state.currentPlayerId !== seat) throw new RuleError('Зараз не ваш хід');
 }
 
 function performAction(game, seat, { action, data, cardIndex }) {
     assertTurn(game, seat);
-    if (game.pendingBonus) throw new RuleError('Choose your merchant bonus first');
+    if (game.pendingBonus) throw new RuleError('Спершу виберіть бонус комерсанта');
 
     // Work on a copy, so a rejected action leaves no trace.
     const next = cloneState(game.state);
@@ -212,16 +212,16 @@ function performAction(game, seat, { action, data, cardIndex }) {
 // type: an industry type to remove from the mat for free, or 'skip'.
 function resolveBonus(game, seat, type) {
     assertTurn(game, seat);
-    if (!game.pendingBonus) throw new RuleError('There is no bonus to use');
+    if (!game.pendingBonus) throw new RuleError('Немає бонусу');
     const logic = new GameLogic(game.state);
     if (type === 'skip') {
         game.pendingBonus = null;
     } else {
         if (!logic.getDevelopableTypes(seat).some(t => t.type === type)) {
-            throw new RuleError('That tile cannot be developed');
+            throw new RuleError('Цей жетон не можна модернізувати');
         }
         const [removed] = logic.applyFreeDevelop(seat, 1, type);
-        addLog(game, seat, `used merchant bonus: developed ${removed}`);
+        addLog(game, seat, `бонус комерсанта: модернізує ${removed}`);
         game.pendingBonus.count--;
         if (game.pendingBonus.count <= 0 || logic.getDevelopableTypes(seat).length === 0) game.pendingBonus = null;
     }

@@ -166,6 +166,7 @@ class BoardRenderer {
         this.drawMerchants();
         this.drawCities();
         this.drawBuiltLinks();
+        this.drawExtras();
         this.probeAsset();
         this.enableViewControls();
         this.applyView();
@@ -194,6 +195,8 @@ class BoardRenderer {
                 this.citySlotH = 36;
                 this.citySlotGap = 2.6;   // measured pitch is ~41.6 units
                 this.cityPadding = 2;
+                this.homeView = { x: -4, y: -4, w: this.W + 8, h: this.H + 8 };
+                this.view = { ...this.homeView };
             }
             this.render(this.state);
             // Hand, mat and markets render outside this class; let them know
@@ -607,7 +610,7 @@ class BoardRenderer {
                     x: 0, y: 0,
                     transform: `translate(${lx}, ${ly}) rotate(${p.rot})`,
                     'text-anchor': 'middle', 'dominant-baseline': 'central',
-                    'font-family': 'Cinzel, serif', 'font-size': '9',
+                    'font-family': 'Alegreya SC, serif', 'font-size': '9',
                     'font-weight': '600', fill: '#e8d3a0', 'fill-opacity': '0.92',
                 }));
             }
@@ -633,7 +636,7 @@ class BoardRenderer {
         }));
         cart.appendChild(this.text('BRASS · BIRMINGHAM', {
             x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-            'font-family': 'Cinzel, serif', 'font-size': '11',
+            'font-family': 'Alegreya SC, serif', 'font-size': '11',
             'letter-spacing': '4.5', fill: '#e2c98c',
         }));
         g.appendChild(cart);
@@ -648,7 +651,7 @@ class BoardRenderer {
         }));
         top.appendChild(this.text(eraLabel, {
             x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-            'font-family': 'Cinzel, serif', 'font-size': '9.5',
+            'font-family': 'Alegreya SC, serif', 'font-size': '9.5',
             'letter-spacing': '2.6', fill: '#e2c98c',
         }));
         g.appendChild(top);
@@ -973,7 +976,7 @@ class BoardRenderer {
         parent.appendChild(this.text(tile.tileData.level, {
             x: x + 4.2, y: y + 8.6,
             'font-size': '8.5', fill: '#e8dcbc',
-            'font-weight': '700', 'font-family': 'Cinzel, serif',
+            'font-weight': '700', 'font-family': 'Alegreya SC, serif',
         }));
 
         const iconG = this.getIndustryIcon(tile.type, 12);
@@ -1121,6 +1124,17 @@ class BoardRenderer {
                         fill: 'rgba(0,0,0,0.10)',
                         stroke: 'rgba(217,177,78,0.3)', 'stroke-width': 0.9,
                     }));
+                    const buys = tiles[i] && tiles[i].buys;
+                    if (buys === 'any') {
+                        g.appendChild(this.text('УСЕ', {
+                            x: cx, y: cy + 4, class: 'board-name', 'text-anchor': 'middle',
+                            'font-size': '11', fill: '#f0dfae',
+                        }));
+                    } else if (buys && buys !== 'blank') {
+                        const icon = this.getIndustryIcon(buys, 24, 'full');
+                        icon.setAttribute('transform', `translate(${cx}, ${cy + 4})`);
+                        g.appendChild(icon);
+                    }
                     if (tiles[i] && tiles[i].hasBeer) {
                         this.drawBarrel(g, cx - S / 2 + 6, cy - SH / 2 + 6, true);
                     }
@@ -1174,7 +1188,7 @@ class BoardRenderer {
                 } else if (mt.buys === 'any') {
                     g.appendChild(this.text('ANY', {
                         x: x0 + 34, y: cy, 'dominant-baseline': 'central',
-                        'font-family': 'Cinzel, serif', 'font-size': '8',
+                        'font-family': 'Alegreya SC, serif', 'font-size': '8',
                         'letter-spacing': '1', fill: '#e2c98c',
                     }));
                 } else {
@@ -1203,7 +1217,7 @@ class BoardRenderer {
                 }));
                 g.appendChild(this.text(bonusStr, {
                     x: 0, y: h - 14, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-                    'font-family': 'Cinzel, serif', 'font-size': '7',
+                    'font-family': 'Alegreya SC, serif', 'font-size': '7',
                     'letter-spacing': '0.6', fill: '#e2c98c',
                 }));
             }
@@ -1494,7 +1508,7 @@ class BoardRenderer {
             fill: 'rgba(10,12,16,0.85)', stroke: '#c9a84c', 'stroke-width': 1,
         }));
         g.appendChild(this.text('CALIBRATION \u2014 drag locations into place', {
-            x: 16, y: 22, 'font-family': 'Cinzel, serif', 'font-size': '11', fill: '#e8d3a0',
+            x: 16, y: 22, 'font-family': 'Alegreya SC, serif', 'font-size': '11', fill: '#e8d3a0',
         }));
         g.appendChild(this.text(`saved automatically \u00B7 ${moved} placed \u00B7 c = dump JSON \u00B7 r = reset`, {
             x: 16, y: 37, 'font-size': '9.5', fill: 'rgba(235,225,200,0.75)',
@@ -1582,5 +1596,6 @@ class BoardRenderer {
         this.drawMerchants();
         this.drawCities();
         this.drawBuiltLinks();
+        this.drawExtras();
     }
 }

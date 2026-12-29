@@ -23,7 +23,7 @@ const hash = token => crypto.createHash('sha256').update(token).digest('hex');
 // Names are drawn into HTML by the game UI, so markup characters never get in.
 function cleanName(value) {
     const name = String(value ?? '').replace(/[<>&"'`\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
-    if (!name) throw new RequestError(400, 'Enter your name');
+    if (!name) throw new RequestError(400, 'Введіть своє імʼя');
     return name;
 }
 
@@ -38,9 +38,9 @@ class RoomManager {
 
     create(name, playerCount) {
         const host = cleanName(name);
-        if (![2, 3, 4].includes(playerCount)) throw new RequestError(400, 'Choose 2 to 4 players');
+        if (![2, 3, 4].includes(playerCount)) throw new RequestError(400, 'Виберіть від 2 до 4 гравців');
         this.removeExpired();
-        if (this.rooms.size >= this.maxRooms) throw new RequestError(503, 'The server has too many games');
+        if (this.rooms.size >= this.maxRooms) throw new RequestError(503, 'На сервері забагато ігор');
 
         let code;
         do {
@@ -59,7 +59,7 @@ class RoomManager {
     get(code) {
         const key = String(code ?? '').toUpperCase();
         const room = CODE_PATTERN.test(key) ? this.rooms.get(key) : null;
-        if (!room) throw new RequestError(404, 'There is no game with this code');
+        if (!room) throw new RequestError(404, 'Гри з таким кодом немає');
         return room;
     }
 
@@ -73,11 +73,11 @@ class RoomManager {
     join(code, name) {
         const room = this.get(code);
         const clean = cleanName(name);
-        if (room.game) throw new RequestError(409, 'This game has already started. Open your personal link to return to it');
+        if (room.game) throw new RequestError(409, 'Гра вже почалася. Щоб повернутися, відкрийте особисте посилання');
         const seat = room.seats.indexOf(null);
-        if (seat === -1) throw new RequestError(409, 'This game is full');
+        if (seat === -1) throw new RequestError(409, 'Усі місця зайняті');
         if (room.seats.some(s => s && s.name.toLowerCase() === clean.toLowerCase())) {
-            throw new RequestError(409, 'This name is taken');
+            throw new RequestError(409, 'Це імʼя вже зайняте');
         }
         return this.sit(room, seat, clean);
     }
@@ -86,15 +86,15 @@ class RoomManager {
         const room = this.get(code);
         const wanted = hash(String(token ?? ''));
         const seat = room.seats.findIndex(s => s && s.tokenHash === wanted);
-        if (seat === -1) throw new RequestError(401, 'You do not have a seat in this game');
+        if (seat === -1) throw new RequestError(401, 'У вас немає місця в цій грі');
         return { room, seat };
     }
 
     // The host can free any other seat before the start; a guest their own.
     removeFromLobby(room, bySeat, seat) {
-        if (room.game) throw new RequestError(409, 'The game has already started');
+        if (room.game) throw new RequestError(409, 'Гра вже почалася');
         if (!Number.isInteger(seat) || !room.seats[seat] || seat === 0 || (bySeat !== 0 && bySeat !== seat)) {
-            throw new RequestError(403, 'You cannot remove this player');
+            throw new RequestError(403, 'Цього гравця не можна прибрати');
         }
         room.seats[seat] = null;
         for (const client of [...room.clients]) if (client.seat === seat) client.close();
@@ -102,11 +102,11 @@ class RoomManager {
     }
 
     start(room, seat, { fillWithAI, difficulty }) {
-        if (seat !== 0) throw new RequestError(403, 'Only the host can start the game');
-        if (room.game) throw new RequestError(409, 'The game has already started');
-        if (room.seats.includes(null) && fillWithAI !== true) throw new RequestError(409, 'Some seats are still empty');
+        if (seat !== 0) throw new RequestError(403, 'Почати гру може лише господар');
+        if (room.game) throw new RequestError(409, 'Гра вже почалася');
+        if (room.seats.includes(null) && fillWithAI !== true) throw new RequestError(409, 'Ще є вільні місця');
         room.seats = room.seats.map((s, i) => s || {
-            name: `AI ${i + 1}`, tokenHash: null, isAI: true,
+            name: `Бот ${i + 1}`, tokenHash: null, isAI: true,
             difficulty: DIFFICULTIES.includes(difficulty) ? difficulty : 'normal',
         });
         room.game = engine.createGame(room.seats);
@@ -114,9 +114,9 @@ class RoomManager {
     }
 
     act(room, seat, version, change) {
-        if (!room.game) throw new RequestError(409, 'The game has not started');
+        if (!room.game) throw new RequestError(409, 'Гра ще не почалася');
         // A double click or a stale tab must not play a second action.
-        if (version !== room.version) throw new RequestError(409, 'The game has moved on. Try again');
+        if (version !== room.version) throw new RequestError(409, 'Стан гри змінився. Спробуйте ще раз');
         try {
             change(room.game, seat);
         } catch (error) {

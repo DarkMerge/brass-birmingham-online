@@ -49,7 +49,7 @@ function renderPlayerInputs(count) {
     const container = document.querySelector('#local-form .player-name-inputs');
     container.innerHTML = '';
 
-    const defaultNames = ['Alice', 'Bob', 'Carol', 'Dave'];
+    const defaultNames = ['Аліна', 'Богдан', 'Віра', 'Гнат'];
 
     for (let i = 0; i < count; i++) {
         const div = document.createElement('div');
@@ -59,12 +59,12 @@ function renderPlayerInputs(count) {
             <input type="text" placeholder="${defaultNames[i]}" maxlength="20">
             <label class="ai-toggle">
                 <input type="checkbox" class="ai-toggle-checkbox">
-                <span>AI</span>
+                <span>Бот</span>
             </label>
             <select class="ai-difficulty-select" disabled>
-                <option value="easy">Easy</option>
-                <option value="normal" selected>Normal</option>
-                <option value="hard">Hard</option>
+                <option value="easy">Легкий</option>
+                <option value="normal" selected>Звичайний</option>
+                <option value="hard">Складний</option>
             </select>
         `;
         const aiCheckbox = div.querySelector('.ai-toggle-checkbox');

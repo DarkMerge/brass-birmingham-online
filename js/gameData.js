@@ -110,12 +110,12 @@ function isSellableIndustry(type) {
 
 // Industry type display info
 const INDUSTRY_DISPLAY = {
-    [INDUSTRY_TYPES.COTTON_MILL]:  { name: 'Cotton Mill',  icon: '🏭', color: '#e8d5b7', shortName: 'Cotton' },
-    [INDUSTRY_TYPES.COAL_MINE]:    { name: 'Coal Mine',    icon: '⛏️', color: '#4a4a4a', shortName: 'Coal' },
-    [INDUSTRY_TYPES.IRON_WORKS]:   { name: 'Iron Works',   icon: '🔩', color: '#d4760a', shortName: 'Iron' },
-    [INDUSTRY_TYPES.MANUFACTURER]: { name: 'Manufacturer',  icon: '📦', color: '#8b6914', shortName: 'Goods' },
-    [INDUSTRY_TYPES.POTTERY]:      { name: 'Pottery',      icon: '🏺', color: '#c0392b', shortName: 'Pottery' },
-    [INDUSTRY_TYPES.BREWERY]:      { name: 'Brewery',      icon: '🍺', color: '#d4a017', shortName: 'Beer' },
+    [INDUSTRY_TYPES.COTTON_MILL]:  { name: 'Текстильна фабрика',  icon: '🏭', color: '#e8d5b7', shortName: 'Фабрики' },
+    [INDUSTRY_TYPES.COAL_MINE]:    { name: 'Вугільна шахта',    icon: '⛏️', color: '#4a4a4a', shortName: 'Шахти' },
+    [INDUSTRY_TYPES.IRON_WORKS]:   { name: 'Ливарня',   icon: '🔩', color: '#d4760a', shortName: 'Ливарні' },
+    [INDUSTRY_TYPES.MANUFACTURER]: { name: 'Мануфактура',  icon: '📦', color: '#8b6914', shortName: 'Мануф.' },
+    [INDUSTRY_TYPES.POTTERY]:      { name: 'Гончарня',      icon: '🏺', color: '#c0392b', shortName: 'Гончарні' },
+    [INDUSTRY_TYPES.BREWERY]:      { name: 'Броварня',      icon: '🍺', color: '#d4a017', shortName: 'Броварні' },
 };
 
 // ============================================================================
@@ -126,7 +126,7 @@ const INDUSTRY_DISPLAY = {
 
 const CITIES = {
     belper: {
-        name: 'Belper',
+        name: 'Белпер',
         region: 'derbyshire',  // teal
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.MANUFACTURER],
@@ -136,7 +136,7 @@ const CITIES = {
         x: 725, y: 55
     },
     derby: {
-        name: 'Derby',
+        name: 'Дербі',
         region: 'derbyshire',
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.BREWERY],
@@ -146,7 +146,7 @@ const CITIES = {
         x: 745, y: 160
     },
     leek: {
-        name: 'Leek',
+        name: 'Лік',
         region: 'staffordshire',  // blue
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.MANUFACTURER],
@@ -155,7 +155,7 @@ const CITIES = {
         x: 440, y: 45
     },
     stokeOnTrent: {
-        name: 'Stoke-on-Trent',
+        name: 'Стоук-он-Трент',
         region: 'staffordshire',
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.MANUFACTURER],
@@ -165,7 +165,7 @@ const CITIES = {
         x: 310, y: 110
     },
     stone: {
-        name: 'Stone',
+        name: 'Стоун',
         region: 'staffordshire',
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.BREWERY],
@@ -174,7 +174,7 @@ const CITIES = {
         x: 195, y: 185
     },
     uttoxeter: {
-        name: 'Uttoxeter',
+        name: 'Уттоксетер',
         region: 'staffordshire',
         slots: [
             [INDUSTRY_TYPES.MANUFACTURER, INDUSTRY_TYPES.BREWERY],
@@ -183,7 +183,7 @@ const CITIES = {
         x: 475, y: 160
     },
     stafford: {
-        name: 'Stafford',
+        name: 'Стаффорд',
         region: 'midlands',  // red/maroon
         slots: [
             [INDUSTRY_TYPES.MANUFACTURER, INDUSTRY_TYPES.BREWERY],
@@ -192,7 +192,7 @@ const CITIES = {
         x: 260, y: 270
     },
     burtonOnTrent: {
-        name: 'Burton-on-Trent',
+        name: 'Бертон-апон-Трент',
         region: 'midlands',
         slots: [
             [INDUSTRY_TYPES.MANUFACTURER, INDUSTRY_TYPES.COAL_MINE],
@@ -201,7 +201,7 @@ const CITIES = {
         x: 620, y: 280
     },
     cannock: {
-        name: 'Cannock',
+        name: 'Кеннок',
         region: 'midlands',
         slots: [
             [INDUSTRY_TYPES.MANUFACTURER, INDUSTRY_TYPES.COAL_MINE],
@@ -210,7 +210,7 @@ const CITIES = {
         x: 350, y: 355
     },
     tamworth: {
-        name: 'Tamworth',
+        name: 'Тамворт',
         region: 'midlands',
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.COAL_MINE],
@@ -219,7 +219,7 @@ const CITIES = {
         x: 635, y: 380
     },
     walsall: {
-        name: 'Walsall',
+        name: 'Волсолл',
         region: 'midlands',
         slots: [
             [INDUSTRY_TYPES.IRON_WORKS, INDUSTRY_TYPES.MANUFACTURER],
@@ -228,7 +228,7 @@ const CITIES = {
         x: 430, y: 430
     },
     wolverhampton: {
-        name: 'Wolverhampton',
+        name: 'Вулвергемптон',
         region: 'blackCountry',  // brown/amber
         slots: [
             [INDUSTRY_TYPES.MANUFACTURER],
@@ -237,7 +237,7 @@ const CITIES = {
         x: 255, y: 425
     },
     coalbrookdale: {
-        name: 'Coalbrookdale',
+        name: 'Колбрукдейл',
         region: 'blackCountry',
         slots: [
             [INDUSTRY_TYPES.IRON_WORKS, INDUSTRY_TYPES.BREWERY],
@@ -247,7 +247,7 @@ const CITIES = {
         x: 110, y: 455
     },
     dudley: {
-        name: 'Dudley',
+        name: 'Дадлі',
         region: 'blackCountry',
         slots: [
             [INDUSTRY_TYPES.COAL_MINE],
@@ -256,7 +256,7 @@ const CITIES = {
         x: 295, y: 510
     },
     kidderminster: {
-        name: 'Kidderminster',
+        name: 'Кіддермінстер',
         region: 'blackCountry',
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.COAL_MINE],
@@ -265,7 +265,7 @@ const CITIES = {
         x: 195, y: 600
     },
     worcester: {
-        name: 'Worcester',
+        name: 'Вустер',
         region: 'blackCountry',
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL],
@@ -274,7 +274,7 @@ const CITIES = {
         x: 210, y: 720
     },
     birmingham: {
-        name: 'Birmingham',
+        name: 'Бірмінгем',
         region: 'birmingham',  // purple
         slots: [
             [INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.MANUFACTURER],
@@ -285,7 +285,7 @@ const CITIES = {
         x: 530, y: 535
     },
     coventry: {
-        name: 'Coventry',
+        name: 'Ковентрі',
         region: 'birmingham',
         slots: [
             [INDUSTRY_TYPES.POTTERY],
@@ -295,7 +295,7 @@ const CITIES = {
         x: 750, y: 565
     },
     nuneaton: {
-        name: 'Nuneaton',
+        name: 'Нанітон',
         region: 'birmingham',
         slots: [
             [INDUSTRY_TYPES.MANUFACTURER, INDUSTRY_TYPES.BREWERY],
@@ -304,7 +304,7 @@ const CITIES = {
         x: 710, y: 460
     },
     redditch: {
-        name: 'Redditch',
+        name: 'Реддіч',
         region: 'birmingham',
         slots: [
             [INDUSTRY_TYPES.MANUFACTURER, INDUSTRY_TYPES.COAL_MINE],
@@ -329,11 +329,11 @@ const REGION_COLORS = {
 // ============================================================================
 const BREWERY_FARMS = {
     northern: { // Between Cannock and Walsall
-        name: 'Brewery (N)',
+        name: 'Броварня (пн.)',
         x: 385, y: 390,
     },
     southern: { // Between Kidderminster and Worcester
-        name: 'Brewery (S)',
+        name: 'Броварня (пд.)',
         x: 175, y: 660,
     }
 };
@@ -343,7 +343,7 @@ const BREWERY_FARMS = {
 // ============================================================================
 const MERCHANTS = {
     shrewsbury: {
-        name: 'Shrewsbury',
+        name: 'Шрусбері',
         slots: 1,
         minPlayers: 2,
         bonusType: 'vp',
@@ -351,7 +351,7 @@ const MERCHANTS = {
         x: 25, y: 360,
     },
     gloucester: {
-        name: 'Gloucester',
+        name: 'Ґлостер',
         slots: 2,
         minPlayers: 2,
         bonusType: 'develop',
@@ -359,7 +359,7 @@ const MERCHANTS = {
         x: 75, y: 790,
     },
     oxford: {
-        name: 'Oxford',
+        name: 'Оксфорд',
         slots: 2,
         minPlayers: 2,
         bonusType: 'income',
@@ -367,7 +367,7 @@ const MERCHANTS = {
         x: 610, y: 740,
     },
     warrington: {
-        name: 'Warrington',
+        name: 'Воррінгтон',
         slots: 2,
         minPlayers: 3,
         bonusType: 'money',
@@ -375,7 +375,7 @@ const MERCHANTS = {
         x: 180, y: 15,
     },
     nottingham: {
-        name: 'Nottingham',
+        name: 'Ноттінгем',
         slots: 2,
         minPlayers: 4,
         bonusType: 'vp',
