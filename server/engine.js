@@ -8,15 +8,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
-const SCRIPTS = ['js/gameData.js', 'js/gameState.js', 'js/gameLogic.js', 'js/aiPlayer.js'];
+const SCRIPTS = ['js/gameData.js', 'js/gameState.js', 'js/gameLogic.js', 'js/aiPlayer.js', 'js/turnSummary.js'];
 
 const context = vm.createContext({ console });
 for (const file of SCRIPTS) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
 }
-const { GameState, GameLogic, AIPlayer, ACTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT } =
+const { GameState, GameLogic, AIPlayer, ACTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT, summarizeTurn } =
     vm.runInContext(
-        '({ GameState, GameLogic, AIPlayer, ACTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT })',
+        '({ GameState, GameLogic, AIPlayer, ACTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT, summarizeTurn })',
         context);
 
 // GameState.toJSON() is a short summary for debugging in the browser. Saving and
@@ -46,6 +46,8 @@ function createGame(players) {
         pendingBonus: null, // { seat, count }: free develops the seller still has to pick
         turnDone: false,    // all actions taken, waiting for the player to confirm
         undo: [],           // the game as it was before each action of this turn
+        turnActions: [],    // what was done in this turn: { text, spent }
+        turns: [],          // summaries of the latest turns, newest first
         scoring: null,      // { id, title, scores } of the latest era scoring
     };
 }
@@ -182,8 +184,18 @@ function confirmTurn(game, seat) {
     assertTurn(game, seat);
     if (!game.turnDone) throw new RuleError('У вас ще є дії');
     game.turnDone = false;
+    const start = game.undo?.[0]?.state;
+    const actions = game.turnActions || [];
+    const done = cloneState(game.state);
     game.undo = [];
+    game.turnActions = [];
     finishAction(game);
+    // A turn saved by an older version has no starting point to compare with
+    if (!start) return;
+    game.turns ||= [];
+    const id = (game.turns[0]?.id || 0) + 1;
+    game.turns.unshift({ id, ...summarizeTurn(start, done, game.state, seat, actions) });
+    game.turns.length = Math.min(game.turns.length, 12);
 }
 
 function undoAction(game, seat) {
@@ -191,6 +203,7 @@ function undoAction(game, seat) {
     const before = (game.undo || []).pop();
     if (!before) throw new RuleError('Нічого скасовувати');
     game.state = before.state;
+    game.turnActions?.splice(before.actionCount ?? 0);
     game.log = before.log;
     game.pendingBonus = null;
     game.turnDone = false;
@@ -230,7 +243,10 @@ function performAction(game, seat, { action, data, cardIndex }) {
     const next = cloneState(game.state);
     const { message, bonus } = applyAction(next, seat, action, data, cardIndex);
     // `game.state` itself is left untouched, so it can serve as the undo point.
-    (game.undo ||= []).push({ state: game.state, log: game.log.slice() });
+    (game.turnActions ||= []);
+    (game.undo ||= []).push({ state: game.state, log: game.log.slice(), actionCount: game.turnActions.length });
+    const spent = (next.moneySpentThisRound[seat] || 0) - (game.state.moneySpentThisRound[seat] || 0);
+    game.turnActions.push({ text: message, spent });
     game.state = next;
     addLog(game, seat, message);
 
@@ -254,6 +270,7 @@ function resolveBonus(game, seat, type) {
         }
         const [removed] = logic.applyFreeDevelop(seat, 1, type);
         addLog(game, seat, `бонус комерсанта: модернізує ${removed}`);
+        (game.turnActions ||= []).push({ text: `бонус комерсанта: модернізує ${removed}`, spent: 0 });
         game.pendingBonus.count--;
         if (game.pendingBonus.count <= 0 || logic.getDevelopableTypes(seat).length === 0) game.pendingBonus = null;
     }
@@ -291,6 +308,7 @@ function viewFor(game, seat) {
         log: game.log,
         pendingBonus: game.pendingBonus && game.pendingBonus.seat === seat ? game.pendingBonus : null,
         scoring: game.scoring,
+        turns: game.turns || [],
         turnDone: Boolean(game.turnDone) && game.state.currentPlayerId === seat,
         canUndo: Boolean(game.undo?.length) && game.state.currentPlayerId === seat,
     };

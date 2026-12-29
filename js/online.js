@@ -40,6 +40,7 @@ class OnlineUIManager extends UIManager {
         this.turnDone = Boolean(snapshot.game.turnDone);
         this.canUndo = Boolean(snapshot.game.canUndo);
         this.gameLog = snapshot.game.log;
+        this.turns = snapshot.game.turns || [];
     }
 
     applySnapshot(snapshot) {

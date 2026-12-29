@@ -107,6 +107,19 @@ test('actions can be taken back until the turn is confirmed, and cards come only
     assert.throws(() => engine.undoAction(game, who), engine.RuleError);
 });
 
+test('a finished turn is summed up without revealing cards', () => {
+    const game = engine.createGame(humans(2));
+    const seat = game.state.currentPlayerId;
+    engine.performAction(game, seat, { action: 'loan', data: {}, cardIndex: 0 });
+    assert.equal(engine.viewFor(game, 0).turns.length, 0);
+    engine.confirmTurn(game, seat);
+    const [turn] = engine.viewFor(game, 1 - seat).turns;
+    assert.equal(turn.seat, seat);
+    assert.equal(turn.actions.length, 1);
+    assert.match(turn.changes.join('\n'), /гроші £17 → £47, прибуток 0 → -3/);
+    assert.doesNotMatch(JSON.stringify(turn), /hand|drawDeck|location/);
+});
+
 test('a player sees only their own hand', () => {
     const game = engine.createGame(humans(4));
     const view = JSON.parse(JSON.stringify(engine.viewFor(game, 2)));

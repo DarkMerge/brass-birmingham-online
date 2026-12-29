@@ -16,6 +16,9 @@ class UIManager {
         this.previousPlayerId = null; // Track player changes for transitions
         this.turnDone = false; // all actions taken, waiting for "confirm"
         this.undoStack = []; // the game before each action of this turn
+        this.turnActions = []; // what was done in this turn: { text, spent }
+        this.turnStart = null;
+        this.turns = []; // summaries of the latest turns, newest first
     }
 
     init(gameState, gameLogic, boardRenderer) {
@@ -117,6 +120,7 @@ class UIManager {
         this.updatePlayerMat();
         this.updateMarkets();
         this.updatePhaseBar();
+        this.renderTurns();
         this.renderer.fullUpdate(this.state);
     }
 
@@ -1324,6 +1328,7 @@ class UIManager {
         this.renderer.clearHighlights();
 
         const player = this.state.currentPlayer;
+        this.recordAction(player.id);
         if (!player.isAI) {
             if (this.pendingUndo) this.undoStack.push(this.pendingUndo);
             this.pendingUndo = null;
@@ -1350,6 +1355,7 @@ class UIManager {
         if (!before) return;
         this.cancelAction();
         this.turnDone = false;
+        this.turnActions.pop();
         // In place: the rules and the board hold on to this same object
         Object.assign(this.state, JSON.parse(before.state));
         this.gameLog = before.log;
@@ -1372,7 +1378,65 @@ class UIManager {
         return this.undoStack.length > 0;
     }
 
+    recordAction(seat) {
+        if (!this.pendingUndo) return;
+        const before = JSON.parse(this.pendingUndo.state);
+        if (!this.turnActions.length) {
+            this.turnStart = Object.assign(Object.create(GameState.prototype), before);
+        }
+        const spent = (this.state.moneySpentThisRound[seat] || 0) - (before.moneySpentThisRound[seat] || 0);
+        const entry = this.gameLog[0];
+        this.turnActions.push({ text: entry?.playerId === seat ? entry.message : '', spent });
+    }
+
     finishTurnStep() {
+        const seat = this.state.currentPlayerId;
+        const done = copyGameState(this.state);
+        this.advanceTurnStep();
+        const turnOver = this.state.currentPlayerId !== seat || this.state.era !== done.era ||
+            this.state.round !== done.round || this.state.gameOver;
+        if (!turnOver || !this.turnActions.length) return;
+        const id = (this.turns[0]?.id || 0) + 1;
+        this.turns.unshift({ id, ...summarizeTurn(this.turnStart, done, this.state, seat, this.turnActions) });
+        this.turns.length = Math.min(this.turns.length, 12);
+        this.turnActions = [];
+        this.renderTurns();
+    }
+
+    // Newest first. Turns since the viewer's own last one are marked as news.
+    renderTurns() {
+        const box = document.getElementById('turn-summaries');
+        const list = document.getElementById('turn-summary-list');
+        if (!box || !list) return;
+        box.classList.toggle('hidden', !this.turns.length);
+        list.innerHTML = '';
+        let news = true;
+        const line = (parent, className, text) => {
+            const el = document.createElement('div');
+            el.className = className;
+            el.textContent = text;
+            parent.appendChild(el);
+            return el;
+        };
+        for (const turn of this.turns) {
+            const player = this.state.players[turn.seat];
+            if (turn.seat === this.viewerId) news = false;
+            const card = line(list, `turn-card${news ? ' news' : ''}`, '');
+            card.style.borderLeftColor = player.color;
+            line(card, 'turn-card-title', `${player.name} · раунд ${turn.round}`).style.color = player.color;
+            for (const action of turn.actions) {
+                const paid = action.spent > 0 ? ` · заплачено £${action.spent}` : '';
+                line(card, 'turn-card-action', translateLogMessage(action.text) + paid);
+            }
+            for (const change of turn.changes) line(card, 'turn-card-change', change);
+            if (turn.roundEnd.length) {
+                line(card, 'turn-card-subtitle', 'Кінець раунду');
+                for (const change of turn.roundEnd) line(card, 'turn-card-change', change);
+            }
+        }
+    }
+
+    advanceTurnStep() {
         const previousPlayerId = this.state.currentPlayerId;
         const turnResult = this.state.advanceTurn();
 
