@@ -394,16 +394,17 @@ const MERCHANTS = {
 // barrel sits beside a blank tile).
 //
 //   2p (5): blank x2, any x1, cotton x1, manufacturer x1
-//   3p (7): 2p deck + pottery x1, manufacturer x1
-//   4p (9): 3p deck + any x1, cotton x1
+//   3p (7): 2p deck + pottery x1, blank x1
+//   4p (9): 3p deck + cotton x1, manufacturer x1
+// (read from the setup picture on pages 4-5 of the rulebook)
 const MERCHANT_TILE_MIX_2P = [
     'blank', 'blank', 'any', INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.MANUFACTURER,
 ];
 const MERCHANT_TILE_MIX_3P = [
-    ...MERCHANT_TILE_MIX_2P, INDUSTRY_TYPES.POTTERY, INDUSTRY_TYPES.MANUFACTURER,
+    ...MERCHANT_TILE_MIX_2P, INDUSTRY_TYPES.POTTERY, 'blank',
 ];
 const MERCHANT_TILE_MIX_4P = [
-    ...MERCHANT_TILE_MIX_3P, 'any', INDUSTRY_TYPES.COTTON_MILL,
+    ...MERCHANT_TILE_MIX_3P, INDUSTRY_TYPES.COTTON_MILL, INDUSTRY_TYPES.MANUFACTURER,
 ];
 const MERCHANT_TILE_MIX = {
     2: MERCHANT_TILE_MIX_2P,

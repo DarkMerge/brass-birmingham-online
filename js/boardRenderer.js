@@ -1112,17 +1112,7 @@ class BoardRenderer {
                         fill: 'rgba(0,0,0,0.10)',
                         stroke: 'rgba(217,177,78,0.3)', 'stroke-width': 0.9,
                     }));
-                    const buys = tiles[i] && tiles[i].buys;
-                    if (buys === 'any') {
-                        g.appendChild(this.text('УСЕ', {
-                            x: cx, y: cy + 4, class: 'board-name', 'text-anchor': 'middle',
-                            'font-size': '11', fill: '#f0dfae',
-                        }));
-                    } else if (buys && buys !== 'blank') {
-                        const icon = this.getIndustryIcon(buys, 24, 'full');
-                        icon.setAttribute('transform', `translate(${cx}, ${cy + 4})`);
-                        g.appendChild(icon);
-                    }
+                    this.drawGoods(g, tiles[i] && tiles[i].buys, cx, cy + 3);
                     if (tiles[i] && tiles[i].hasBeer) {
                         this.drawBarrel(g, cx - S / 2 + 6, cy - SH / 2 + 6, true);
                     }
@@ -1277,6 +1267,81 @@ class BoardRenderer {
         this.svg.appendChild(farmGroup);
     }
 
+    // What a merchant buys, in the same artwork the town slots are printed with.
+    drawGoods(parent, buys, x, y) {
+        if (!buys || buys === 'blank') return;
+        const picture = (type, cx, cy, size) => {
+            parent.appendChild(this.createElement('image', {
+                x: cx - size / 2, y: cy - size / 2, width: size, height: size,
+                href: `assets/goods/${type}.jpg`, class: 'merchant-goods',
+            }));
+        };
+        if (buys !== 'any') { picture(buys, x, y, 33); return; }
+        // Arranged like the printed tile: crate, cotton mill, pottery below.
+        picture('manufacturer', x - 9, y - 8, 17);
+        picture('cottonMill', x + 9, y - 8, 17);
+        picture('pottery', x, y + 9, 17);
+    }
+
+    // A link built on the artwork: the painted rails or water of the route take
+    // the owner's colour, with the barge or wagon standing on them.
+    drawPaintedLink(layer, connId, link) {
+        const route = typeof BOARD_ROUTES !== 'undefined' && BOARD_ROUTES[connId];
+        const lines = route && route[link.type === 'canal' ? 'water' : 'rail'];
+        if (!lines) return false;
+
+        const color = this.state.players[link.playerId].color;
+        const scaled = lines.map(line => line.map(([px, py]) => [px * this.W / 1932, py * this.H / 1932]));
+        const stroke = (d, attrs) => layer.appendChild(this.createElement('path', {
+            d, fill: 'none', 'stroke-linejoin': 'round', class: 'connection-line built', ...attrs,
+        }));
+
+        for (const line of scaled) {
+            const d = 'M' + line.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L');
+            if (link.type === 'canal') {
+                stroke(d, { stroke: '#10202c', 'stroke-width': 6.5 });
+                stroke(d, { stroke: color, 'stroke-width': 4.8 });
+                stroke(d, { stroke: 'rgba(255,255,255,0.45)', 'stroke-width': 1, 'stroke-dasharray': '6 5' });
+            } else {
+                stroke(d, { stroke: '#14100c', 'stroke-width': 8 });
+                stroke(d, { stroke: color, 'stroke-width': 6 });
+                stroke(d, { stroke: 'rgba(14,10,6,0.45)', 'stroke-width': 3.6, 'stroke-dasharray': '1.2 3.6' });
+            }
+        }
+
+        // The marker goes half way along the longest visible stretch.
+        const length = line => line.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - line[i][0], p[1] - line[i][1]), 0);
+        const main = scaled.reduce((a, b) => length(b) > length(a) ? b : a);
+        let left = length(main) / 2, i = 1;
+        for (; i < main.length - 1; i++) {
+            const step = Math.hypot(main[i][0] - main[i - 1][0], main[i][1] - main[i - 1][1]);
+            if (step >= left) break;
+            left -= step;
+        }
+        const [ax, ay] = main[i - 1], [bx, by] = main[i];
+        const t = Math.min(1, left / (Math.hypot(bx - ax, by - ay) || 1));
+        const x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
+        let angle = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
+        if (angle > 90) angle -= 180;
+        if (angle < -90) angle += 180;
+
+        const w = this.citySlotSize * 0.95, h = w * (126 / 297);
+        const marker = this.createGroup({
+            transform: `rotate(${angle.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`,
+            filter: 'url(#tileShadow)', class: 'connection-line built link-marker',
+        });
+        marker.appendChild(this.createElement('image', {
+            x: x - w / 2, y: y - h / 2, width: w, height: h,
+            href: BoardAssets.linkUrl(link.type), preserveAspectRatio: 'none',
+        }));
+        marker.appendChild(this.createElement('rect', {
+            x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 2, ry: 2,
+            fill: 'none', stroke: color, 'stroke-width': 2.2,
+        }));
+        layer.appendChild(marker);
+        return true;
+    }
+
     // ========================================================================
     // Built Links
     // ========================================================================
@@ -1289,6 +1354,7 @@ class BoardRenderer {
         for (const [connId, link] of Object.entries(this.state.boardLinks)) {
             const conn = CONNECTIONS.find(c => c.id === connId);
             if (!conn) continue;
+            if (this.assetURL && this.drawPaintedLink(linkGroup, connId, link)) continue;
 
             const pos1 = this.pos(conn.cities[0]);
             const pos2 = this.pos(conn.cities[1]);
