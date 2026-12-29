@@ -924,9 +924,7 @@ class BoardRenderer {
         const art = (typeof BoardAssets !== 'undefined' && BoardAssets.tilesReady())
             ? BoardAssets.tileUrl(tile.type, tile.tileData.level, tile.flipped)
             : null;
-        // Nobody places a tile perfectly square. A small, stable rotation per
-        // tile is what stops a grid of them reading as flat UI rectangles.
-        const g = this.placedTileGroup(parent, x, y, s, sh, tile);
+        const g = this.placedTileGroup(parent);
 
         if (art) {
             g.appendChild(this.createElement('image', {
@@ -1003,20 +1001,10 @@ class BoardRenderer {
         }
     }
 
-    // Wraps a placed tile in a group carrying its contact shadow and a small
-    // deterministic rotation, so the same tile always sits the same way.
-    placedTileGroup(parent, x, y, s, sh, tile) {
-        let h = 2166136261;
-        const key = `${tile.playerId}|${tile.type}|${x}|${y}`;
-        for (let i = 0; i < key.length; i++) {
-            h ^= key.charCodeAt(i);
-            h = Math.imul(h, 16777619);
-        }
-        const angle = (((h >>> 0) % 1000) / 1000 - 0.5) * 7;   // about -3.5..3.5 deg
-        const g = this.createGroup({
-            transform: `rotate(${angle.toFixed(2)} ${(x + s / 2).toFixed(1)} ${(y + sh / 2).toFixed(1)})`,
-            filter: 'url(#tileShadow)',
-        });
+    // Wraps a placed tile in a group carrying its contact shadow. Tiles sit
+    // square, so that they line up with the printed slots.
+    placedTileGroup(parent) {
+        const g = this.createGroup({ filter: 'url(#tileShadow)' });
         parent.appendChild(g);
         return g;
     }
