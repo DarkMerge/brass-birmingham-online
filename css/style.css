@@ -2479,3 +2479,15 @@ h1, h2, h3 {
 @keyframes confirm-pulse {
     50% { box-shadow: 0 0 12px rgba(95,209,133,0.9); }
 }
+
+/* Canals and railways that can be built. */
+.link-target { cursor: pointer; }
+.link-target path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.link-hit { stroke: transparent; stroke-width: 22; }
+.link-edge { stroke: rgba(20,14,4,0.8); stroke-width: 10; }
+.link-glow { stroke: #ffd65a; stroke-width: 6; }
+.link-target:hover .link-glow, #link-targets-layer.focused .link-target.focus .link-glow { stroke: #4dff9a; stroke-width: 9; }
+.link-target.chosen .link-glow { stroke: #4dc3ff; stroke-width: 8; }
+#link-targets-layer.focused .link-target:not(.focus):not(.chosen) { opacity: 0.35; }
+.choice-item-art { width: 40px; height: auto; flex-shrink: 0; }
+.build-panel-note { font-size: 12px; color: var(--text-muted); }

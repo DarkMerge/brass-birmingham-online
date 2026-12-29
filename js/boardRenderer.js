@@ -1616,16 +1616,46 @@ class BoardRenderer {
         this.svg.querySelectorAll('.slot-target').forEach(el => el.classList.toggle('focus', el === frame));
     }
 
-    highlightConnections(validConnections) {
+    // Lights the printed canal or railway of each candidate. `chosen` is a
+    // link already picked, shown in its own colour.
+    highlightConnections(targets, chosen = null) {
         this.clearHighlights();
-        for (const connId of validConnections) {
-            const els = this.svg.querySelectorAll(`[data-connection="${connId}"]`);
-            els.forEach(el => el.classList.add('highlight'));
+        const layer = this.createGroup({ id: 'link-targets-layer' });
+        for (const { connectionId, type } of chosen ? [...targets, chosen] : targets) {
+            const conn = CONNECTIONS.find(c => c.id === connectionId);
+            const route = typeof BOARD_ROUTES !== 'undefined' && BOARD_ROUTES[connectionId];
+            let lines = this.assetURL && route && route[type === 'canal' ? 'water' : 'rail'];
+            lines = lines
+                ? lines.map(line => line.map(([x, y]) => [x * this.W / 1932, y * this.H / 1932]))
+                : [conn.cities.map(city => [this.pos(city).x, this.pos(city).y])];
+            const d = lines.map(line => 'M' + line.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L')).join(' ');
+
+            const g = this.createGroup({
+                class: `link-target${connectionId === chosen?.connectionId ? ' chosen' : ''}`,
+                'data-connection': connectionId,
+            });
+            // A wide unseen stroke to click on, a dark edge and the light itself
+            for (const name of ['link-hit', 'link-edge', 'link-glow']) {
+                g.appendChild(this.createElement('path', { d, class: name }));
+            }
+            layer.appendChild(g);
         }
+        this.svg.appendChild(layer);
+    }
+
+    focusLink(connectionId) {
+        const layer = this.svg?.querySelector('#link-targets-layer');
+        if (!layer) return;
+        const links = [...layer.children];
+        const wanted = links.find(el => el.dataset.connection === connectionId);
+        layer.classList.toggle('focused', !!wanted);
+        links.forEach(el => el.classList.toggle('focus', el === wanted));
+        if (wanted) layer.appendChild(wanted); // above its neighbours
     }
 
     clearHighlights() {
         this.svg.querySelectorAll('.slot-target').forEach(el => el.remove());
+        this.svg.querySelector('#link-targets-layer')?.remove();
         this.svg.querySelectorAll('.highlight-slot').forEach(el =>
             el.classList.remove('highlight-slot'));
         this.svg.querySelectorAll('.highlight').forEach(el =>

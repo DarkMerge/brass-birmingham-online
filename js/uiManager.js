@@ -526,7 +526,7 @@ class UIManager {
         const instruction = document.getElementById('phase-instruction');
 
         // The build list belongs to the "pick a target" step only
-        if (this.selectedAction !== ACTIONS.BUILD || this.actionStep !== 0) this.hideBuildPanel();
+        if (![ACTIONS.BUILD, ACTIONS.NETWORK].includes(this.selectedAction) || this.actionStep !== 0) this.hideBuildPanel();
 
         if (!this.selectedAction) {
             bar.classList.add('hidden');
@@ -568,7 +568,7 @@ class UIManager {
     getTargetInstruction() {
         switch (this.selectedAction) {
             case ACTIONS.BUILD: return 'Натисніть клітинку на карті або виберіть зі списку';
-            case ACTIONS.NETWORK: return 'Виберіть сполучення';
+            case ACTIONS.NETWORK: return 'Натисніть лінію на карті або виберіть зі списку';
             case ACTIONS.DEVELOP: return 'Виберіть жетон для модернізації';
             case ACTIONS.SELL: return 'Виберіть підприємства для продажу';
             case ACTIONS.LOAN: return 'Скиньте карту й отримайте £30';
@@ -786,23 +786,9 @@ class UIManager {
         }
         html += '</div>';
 
-        const panel = document.createElement('div');
-        panel.id = 'build-panel';
-        panel.innerHTML = `
-            <div class="build-panel-title">${onlyOneSpace ? 'Що збудувати тут?' : 'Будівництво'}</div>
-            ${onlyOneSpace ? '<button class="build-panel-all">Усі варіанти</button>' : ''}
-            ${html}`;
-        document.body.appendChild(panel);
-
-        const sidebar = document.getElementById('right-panel').getBoundingClientRect();
-        if (window.innerWidth > 1000 && sidebar.width) {
-            Object.assign(panel.style, {
-                left: `${sidebar.left}px`, top: `${sidebar.top}px`,
-                width: `${sidebar.width}px`, height: `${sidebar.height}px`,
-            });
-        } else {
-            panel.classList.add('sheet');
-        }
+        const panel = this.openSidePanel(
+            onlyOneSpace ? 'Що збудувати тут?' : 'Будівництво', html,
+            onlyOneSpace ? 'Усі варіанти' : null);
 
         panel.querySelector('.build-panel-all')?.addEventListener('click', () => {
             this.showBuildPanel(this.pendingData.buildTargets);
@@ -816,9 +802,33 @@ class UIManager {
         });
     }
 
+    // A list laid over the players and log. `back` adds a button above it.
+    openSidePanel(title, html, back = null) {
+        this.hideBuildPanel();
+        const panel = document.createElement('div');
+        panel.id = 'build-panel';
+        panel.innerHTML = `
+            <div class="build-panel-title">${title}</div>
+            ${back ? `<button class="build-panel-all">${back}</button>` : ''}
+            ${html}`;
+        document.body.appendChild(panel);
+
+        const sidebar = document.getElementById('right-panel').getBoundingClientRect();
+        if (window.innerWidth > 1000 && sidebar.width) {
+            Object.assign(panel.style, {
+                left: `${sidebar.left}px`, top: `${sidebar.top}px`,
+                width: `${sidebar.width}px`, height: `${sidebar.height}px`,
+            });
+        } else {
+            panel.classList.add('sheet');
+        }
+        return panel;
+    }
+
     hideBuildPanel() {
         document.getElementById('build-panel')?.remove();
         this.renderer?.focusSlot(null);
+        this.renderer?.focusLink(null);
     }
 
     chooseBuildTarget(cityId, slotIndex, industryType) {
@@ -841,31 +851,37 @@ class UIManager {
             return;
         }
 
-        this.renderer.highlightConnections(targets.map(t => t.connectionId));
+        this.pendingData = {};
+        this.renderer.highlightConnections(targets);
 
-        let html = '<div class="choice-list">';
-        for (const target of targets) {
-            const city1 = CITIES[target.cities[0]]?.name || MERCHANTS[target.cities[0]]?.name || target.cities[0];
-            const city2 = CITIES[target.cities[1]]?.name || MERCHANTS[target.cities[1]]?.name || target.cities[1];
-            html += `
-                <div class="choice-item" data-conn="${target.connectionId}">
-                    <div class="choice-item-icon">${target.type === 'canal' ? '~' : '#'}</div>
-                    <div class="choice-item-text">
-                        <div class="choice-item-name">${city1} — ${city2}</div>
-                        <div class="choice-item-detail">${target.type === 'canal' ? 'канал' : 'залізниця'}</div>
-                    </div>
-                    <div class="choice-item-cost">£${target.cost}</div>
+        const html = targets.map(target => this.linkItem(target.connectionId, target.cities,
+            target.type === 'canal' ? 'канал' : 'залізниця', `£${target.cost}`, target.type)).join('');
+        this.bindLinkItems(this.openSidePanel('Сполучення', `<div class="choice-list">${html}</div>`),
+            id => this.afterNetworkFirstSelection(id));
+    }
+
+    placeName(id) {
+        return CITIES[id]?.name || MERCHANTS[id]?.name || BREWERY_FARMS[id]?.name || id;
+    }
+
+    linkItem(connectionId, cities, detail, cost, type) {
+        return `
+            <div class="choice-item" data-conn="${connectionId}">
+                <img class="choice-item-art" src="${BoardAssets.linkUrl(type)}" alt="">
+                <div class="choice-item-text">
+                    <div class="choice-item-name">${this.placeName(cities[0])} — ${this.placeName(cities[1])}</div>
+                    <div class="choice-item-detail">${detail}</div>
                 </div>
-            `;
-        }
-        html += '</div>';
+                <div class="choice-item-cost">${cost}</div>
+            </div>`;
+    }
 
-        this.showModal('Сполучення', html, () => {});
-
-        document.querySelectorAll('#modal-body .choice-item').forEach(item => {
-            item.addEventListener('click', () => {
-                this.afterNetworkFirstSelection(item.dataset.conn);
-            });
+    bindLinkItems(panel, choose) {
+        panel.querySelectorAll('.choice-item').forEach(item => {
+            const id = item.dataset.conn;
+            item.addEventListener('mouseenter', () => this.renderer.focusLink(id === 'none' ? null : id));
+            item.addEventListener('mouseleave', () => this.renderer.focusLink(null));
+            item.addEventListener('click', () => choose(id));
         });
     }
 
@@ -877,54 +893,44 @@ class UIManager {
         if (this.state.era === ERA.RAIL) {
             const seconds = this.logic.getValidSecondRailLinks(playerId, connectionId);
             if (seconds.length > 0) {
-                this.showSecondRailModal(connectionId, seconds);
+                this.showSecondRailPanel(connectionId, seconds);
                 return;
             }
         }
+        this.chooseLinks(connectionId);
+    }
 
+    chooseLinks(connectionId, connectionId2) {
         this.pendingData = { connectionId };
+        if (connectionId2) this.pendingData.connectionId2 = connectionId2;
         this.renderer.clearHighlights();
-        this.closeModal();
         this.actionStep = 1;
         this.updatePhaseBar();
         this.updateHand();
     }
 
-    showSecondRailModal(firstConnId, seconds) {
-        const name = id => CITIES[id]?.name || MERCHANTS[id]?.name || id;
+    showSecondRailPanel(firstConnId, seconds) {
+        this.pendingData = { firstConnId };
+        // The first railway stays marked while the second one is picked
+        this.renderer.highlightConnections(
+            seconds.map(s => ({ connectionId: s.connectionId, type: 'rail' })),
+            { connectionId: firstConnId, type: 'rail' });
 
-        let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">' +
-            'Можна прокласти другу залізницю: £15 за обидві, по 1 вугіллю на кожну та 1 пиво з броварні.</p>';
-        html += '<div class="choice-list">';
-        html += '<div class="choice-item" data-conn="none"><div class="choice-item-text"><div class="choice-item-name">Лише одна</div><div class="choice-item-detail">£5 + 1 вуг.</div></div></div>';
-        for (const s of seconds) {
-            html += `
-                <div class="choice-item" data-conn="${s.connectionId}">
-                    <div class="choice-item-icon">#</div>
-                    <div class="choice-item-text">
-                        <div class="choice-item-name">${name(s.cities[0])} — ${name(s.cities[1])}</div>
-                        <div class="choice-item-detail">друга залізниця · +1 пиво</div>
-                    </div>
-                    <div class="choice-item-cost">£15 разом${s.coalCost > 0 ? ` + £${s.coalCost} вугілля` : ''}</div>
-                </div>
-            `;
-        }
-        html += '</div>';
-
-        this.showModal('Друга залізниця?', html, () => {});
-
-        document.querySelectorAll('#modal-body .choice-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const conn2 = item.dataset.conn;
-                this.pendingData = { connectionId: firstConnId };
-                if (conn2 !== 'none') this.pendingData.connectionId2 = conn2;
-                this.renderer.clearHighlights();
-                this.closeModal();
-                this.actionStep = 1;
-                this.updatePhaseBar();
-                this.updateHand();
-            });
-        });
+        const first = CONNECTIONS.find(c => c.id === firstConnId);
+        const html = `
+            <p class="build-panel-note">Обрано: ${this.placeName(first.cities[0])} — ${this.placeName(first.cities[1])}.
+            Можна прокласти другу залізницю: £15 за обидві, по 1 вугіллю на кожну та 1 пиво з броварні.</p>
+            <div class="choice-list">
+                <div class="choice-item" data-conn="none"><div class="choice-item-text">
+                    <div class="choice-item-name">Лише одна</div><div class="choice-item-detail">£5 + 1 вуг.</div>
+                </div></div>
+                ${seconds.map(s => this.linkItem(s.connectionId, s.cities, 'друга залізниця · +1 пиво',
+                    `£15 разом${s.coalCost > 0 ? ` + £${s.coalCost} вугілля` : ''}`, 'rail')).join('')}
+            </div>`;
+        const panel = this.openSidePanel('Друга залізниця?', html, 'Назад');
+        panel.querySelector('.build-panel-all').addEventListener('click',
+            () => this.startNetwork(this.state.currentPlayerId));
+        this.bindLinkItems(panel, id => this.chooseLinks(firstConnId, id === 'none' ? null : id));
     }
 
     // ========================================================================
@@ -1445,7 +1451,7 @@ class UIManager {
 
     onBoardClick(e) {
         if (!this.canAct()) return;
-        const target = e.target.closest('.industry-slot, .connection-line, .brewery-farm, .merchant-group');
+        const target = e.target.closest('.industry-slot, .link-target, .brewery-farm, .merchant-group');
         if (!target) return;
 
         if (this.selectedAction === ACTIONS.BUILD && this.actionStep === 0) {
@@ -1464,11 +1470,13 @@ class UIManager {
             }
         }
 
-        if (this.selectedAction === ACTIONS.NETWORK) {
-            const line = target.closest('.connection-line');
-            if (line && line.classList.contains('highlight')) {
-                this.afterNetworkFirstSelection(line.dataset.connection);
-            }
+        if (this.selectedAction === ACTIONS.NETWORK && this.actionStep === 0) {
+            const line = target.closest('.link-target');
+            if (!line) return;
+            const id = line.dataset.connection;
+            const first = this.pendingData.firstConnId;
+            if (!first) this.afterNetworkFirstSelection(id);
+            else this.chooseLinks(first, id === first ? null : id);
         }
     }
 
