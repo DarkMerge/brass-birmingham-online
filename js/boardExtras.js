@@ -123,27 +123,35 @@ Object.assign(BoardRenderer.prototype, {
     drawTurnOrder(layer) {
         this.state.turnOrder.forEach((playerId, i) => {
             const player = this.state.players[playerId];
-            const x = this.ax(190), y = this.ay(BoardExtras.BARRELS[i]);
+            const x = this.ax(190), y = this.ay(BoardExtras.BARRELS[i]) - 8;
             const active = i === this.state.currentPlayerIndex;
             layer.appendChild(this.createElement('circle', {
-                cx: x, cy: y, r: 22, fill: player.color,
+                cx: x, cy: y, r: 18, fill: player.color,
                 stroke: active ? '#ffe28a' : '#14110c', 'stroke-width': active ? 4 : 2,
             }));
             const ink = player.colorName === 'White' ? '#221c12' : '#fff';
             layer.appendChild(this.text([...player.name][0].toUpperCase(), {
                 x, y: y + 1, class: 'board-name', 'text-anchor': 'middle',
-                'dominant-baseline': 'central', 'font-size': '22', fill: ink,
+                'dominant-baseline': 'central', 'font-size': '19', fill: ink,
             }));
             const spent = this.state.moneySpentThisRound[playerId] || 0;
-            const tag = `${player.name.slice(0, 10)} · £${spent}`;
             layer.appendChild(this.createElement('rect', {
-                x: x - 40, y: y + 19, width: 80, height: 14, rx: 3,
-                fill: 'rgba(15,12,8,0.88)', stroke: player.color, 'stroke-width': 1,
+                x: x - 56, y: y + 16, width: 112, height: 31, rx: 5,
+                fill: 'rgba(15,12,8,0.92)', stroke: player.color, 'stroke-width': 2,
             }));
-            layer.appendChild(this.text(tag, {
-                x, y: y + 26.5, class: 'board-name', 'text-anchor': 'middle',
-                'dominant-baseline': 'central', 'font-size': tag.length > 13 ? '7.5' : '9', fill: '#f4ead0',
-            }));
+            const name = player.name.length > 12 ? `${player.name.slice(0, 11)}…` : player.name;
+            for (const [line, dy, size, fill] of [
+                [name, 24, 13, '#f4ead0'],
+                [`${player.vp} ПО · £${spent}`, 39, 13, '#ffd86b'],
+            ]) {
+                const label = this.text(line, {
+                    x, y: y + dy, class: 'board-name', 'text-anchor': 'middle',
+                    'dominant-baseline': 'central', 'font-size': String(size), fill,
+                });
+                // Plain digits: in small capitals a zero reads as the letter o.
+                if (dy > 30) label.style.fontFamily = "'Source Sans 3', sans-serif";
+                layer.appendChild(label);
+            }
         });
     },
 });

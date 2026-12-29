@@ -167,6 +167,13 @@ class UIManager {
         }
     }
 
+    cardTitle(card) {
+        if (card.type === CARD_TYPES.WILD_LOCATION) return 'Джокер-локація';
+        if (card.type === CARD_TYPES.WILD_INDUSTRY) return 'Джокер-підприємство';
+        if (card.type === CARD_TYPES.LOCATION) return CITIES[card.location]?.name || card.name;
+        return card.industryTypes.map(t => INDUSTRY_DISPLAY[t].name).join(' / ');
+    }
+
     updateHand() {
         const container = document.getElementById('player-hand');
         container.innerHTML = '';
@@ -197,8 +204,9 @@ class UIManager {
                 if (card.type === CARD_TYPES.LOCATION) cardEl.classList.add('location-card');
                 else if (card.type === CARD_TYPES.INDUSTRY) cardEl.classList.add('industry-card');
                 else cardEl.classList.add('wild-card');
-                const artLabel = `<span class="card-art-label">${card.name || (card.type === CARD_TYPES.WILD_LOCATION ? 'Джокер-локація' : 'Джокер-підприємство')}</span>`;
-                cardEl.innerHTML = `<img src="${art}" alt="${card.type === CARD_TYPES.LOCATION ? card.name || '' : ''}" draggable="false">${artLabel}`;
+                const title = this.cardTitle(card);
+                const artLabel = `<span class="card-art-label">${title}</span>`;
+                cardEl.innerHTML = `<img src="${art}" alt="${title}" draggable="false">${artLabel}`;
                 if (this.selectedCard === idx) cardEl.classList.add('selected');
                 if (this.selectedAction === ACTIONS.SCOUT &&
                         this.pendingData.scoutCards && this.pendingData.scoutCards.includes(idx)) {
@@ -228,7 +236,7 @@ class UIManager {
                 cardEl.innerHTML = `
                     <div class="card-type">Локація</div>
                     <div style="font-size:20px;margin:4px 0;">📍</div>
-                    <div class="card-name">${card.name}</div>
+                    <div class="card-name">${this.cardTitle(card)}</div>
                 `;
             } else if (card.type === CARD_TYPES.INDUSTRY) {
                 cardEl.classList.add('industry-card');
@@ -249,7 +257,7 @@ class UIManager {
                 cardEl.innerHTML = `
                     <div class="card-type">Підприємство</div>
                     ${iconHtml}
-                    <div class="card-name">${card.name}</div>
+                    <div class="card-name">${this.cardTitle(card)}</div>
                 `;
             } else if (card.type === CARD_TYPES.WILD_LOCATION) {
                 cardEl.classList.add('wild-card');
@@ -342,9 +350,16 @@ class UIManager {
             let tilesHtml = '';
             const allTiles = this.state.players[this.viewerId].industryTiles[type];
             const chips = typeof BoardAssets !== 'undefined' && BoardAssets.tilesReady();
-            const iconMarkup = chips ? null : IndustryIcons.renderMarkup(type, 12, 'full');
-            allTiles.forEach(tile => {
-                const cls = tile.used ? 'mat-tile used' : 'mat-tile available';
+            const iconMarkup = chips ? null : IndustryIcons.renderMarkup(type, 24, 'full');
+            const levels = [...new Set(allTiles.map(t => t.level))];
+            const next = allTiles.find(t => !t.used);
+            levels.forEach(level => {
+                const group = allTiles.filter(t => t.level === level);
+                const left = group.filter(t => !t.used).length;
+                const tile = group[0];
+                const cls = 'mat-tile ' + (left ? 'available' : 'used') +
+                            (next && next.level === level ? ' next' : '');
+                const badge = left > 1 ? `<span class="mat-tile-count">×${left}</span>` : '';
                 // Cost details (money, coal, iron)
                 const costParts = [`£${tile.cost}`];
                 if (tile.costCoal > 0) costParts.push(`${tile.costCoal} вуг.`);
@@ -366,7 +381,7 @@ class UIManager {
                     extra += ' | Cannot develop';
                 }
 
-                const tooltip = `${display.name} рів. ${tile.level} (${tile.used ? 'Використано' : 'Доступно'})\n` +
+                const tooltip = `${display.name} рів. ${tile.level} (лишилося: ${left} з ${group.length})\n` +
                                 `Cost: ${costStr}\n` +
                                 `Flip: ${tile.vp} VP, +${tile.income} Income${extra}\n` +
                                 `Era: ${eraStr}`;
@@ -374,12 +389,12 @@ class UIManager {
                     // The chip face already carries its level and industry.
                     const art = BoardAssets.tileUrl(type, tile.level, false);
                     tilesHtml += `<div class="${cls} mat-tile-art" data-type="${type}" title="${tooltip}">
-                        <img src="${art}" alt="" draggable="false">
+                        <img src="${art}" alt="" draggable="false">${badge}
                     </div>`;
                 } else {
                     tilesHtml += `<div class="${cls}" data-type="${type}" title="${tooltip}">
                         <div class="mat-tile-icon">${iconMarkup}</div>
-                        <div class="mat-tile-level">${tile.level}</div>
+                        <div class="mat-tile-level">${tile.level}</div>${badge}
                     </div>`;
                 }
             });
@@ -532,16 +547,16 @@ class UIManager {
 
             if (entry.type === 'system') {
                 div.classList.add('log-system');
-                div.textContent = entry.message;
+                div.textContent = translateLogMessage(entry.message);
             } else if (entry.type === 'era') {
                 div.classList.add('log-era');
-                div.textContent = entry.message;
+                div.textContent = translateLogMessage(entry.message);
             } else {
                 const player = entry.playerId !== null ? this.state.players[entry.playerId] : null;
                 if (player) {
-                    div.innerHTML = `<span class="log-player" style="color:${player.color}">${player.name}</span> ${entry.message}`;
+                    div.innerHTML = `<span class="log-player" style="color:${player.color}">${player.name}</span> ${translateLogMessage(entry.message)}`;
                 } else {
-                    div.textContent = entry.message;
+                    div.textContent = translateLogMessage(entry.message);
                 }
             }
 

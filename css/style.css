@@ -2358,3 +2358,25 @@ h1, h2, h3 {
     #zoom-controls { right: 4px; top: 4px; gap: 3px; }
     #zoom-controls button { width: 30px; height: 30px; font-size: 17px; }
 }
+
+/* Industry mat: one large chip per level, with the number of tiles left. */
+#player-mat { overflow-y: auto; }
+.mat-tiles { gap: 3px; }
+.mat-industry-label { font-size: 10px; }
+.mat-tile { position: relative; width: 26px; height: 26px; flex: 0 0 26px; overflow: visible; }
+.mat-tile.mat-tile-art { overflow: visible; }
+.mat-tile.mat-tile-art img { border-radius: 2px; }
+.mat-tile-icon, .mat-tile-icon .card-svg-icon { width: 18px; height: 18px; }
+.mat-tile.next { outline: 2px solid var(--accent-gold); outline-offset: -1px; }
+.mat-tile-count {
+    position: absolute;
+    right: -2px;
+    bottom: -3px;
+    padding: 0 3px;
+    border-radius: 6px;
+    background: rgba(12,10,7,0.92);
+    color: #f4ead0;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 13px;
+}
