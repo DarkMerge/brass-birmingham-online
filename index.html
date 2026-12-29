@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Brass: Birmingham</title>
-    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="css/style.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Source+Sans+Pro:wght@300;400;600&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -15,7 +15,77 @@
             <h2 class="game-subtitle">Birmingham</h2>
             <p class="game-tagline">An Economic Strategy Game &middot; 1770&ndash;1870</p>
 
-            <div class="setup-form">
+            <div id="mode-tabs" class="mode-tabs hidden">
+                <button class="mode-btn" data-mode="online">Play online</button>
+                <button class="mode-btn" data-mode="local">One device</button>
+            </div>
+
+            <!-- Online game: shown only when the page is served by server/ -->
+            <div id="online-form" class="setup-form hidden">
+                <div id="online-entry">
+                    <button id="resume-btn" class="btn-primary hidden"></button>
+                    <div class="form-group">
+                        <label for="online-name">Your name</label>
+                        <input type="text" id="online-name" class="text-input" maxlength="20" autocomplete="nickname">
+                    </div>
+                    <div class="form-group">
+                        <label for="join-code">Join a game</label>
+                        <div class="input-row">
+                            <input type="text" id="join-code" class="text-input code-input" maxlength="6" placeholder="Code" autocomplete="off">
+                            <button id="join-room-btn" class="btn-small">Join</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Or create a new one</label>
+                        <div class="player-count-selector">
+                            <button class="count-btn online-count-btn" data-count="2">2</button>
+                            <button class="count-btn online-count-btn" data-count="3">3</button>
+                            <button class="count-btn online-count-btn active" data-count="4">4</button>
+                        </div>
+                    </div>
+                    <div id="access-code-group" class="form-group hidden">
+                        <label for="access-code">Access code</label>
+                        <input type="password" id="access-code" class="text-input" autocomplete="off">
+                    </div>
+                    <button id="create-room-btn" class="btn-primary">Create game</button>
+                    <p id="online-error" class="form-message" role="alert"></p>
+                </div>
+
+                <div id="lobby" class="hidden">
+                    <p class="lobby-code-line">Game code: <strong id="lobby-code"></strong></p>
+                    <div id="lobby-seats" class="form-group player-name-inputs"></div>
+                    <div class="form-group">
+                        <label for="invite-link">Invite friends</label>
+                        <div class="input-row">
+                            <input type="text" id="invite-link" class="text-input" readonly>
+                            <button id="copy-invite-btn" class="btn-small">Copy</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="personal-link">Your personal link</label>
+                        <div class="input-row">
+                            <input type="password" id="personal-link" class="text-input" readonly>
+                            <button id="copy-personal-btn" class="btn-small">Copy</button>
+                        </div>
+                        <p class="form-hint">Opens your seat on another device. Do not share it.</p>
+                    </div>
+                    <div id="host-controls">
+                        <div id="ai-fill-group" class="form-group">
+                            <label for="lobby-difficulty">AI for empty seats</label>
+                            <select id="lobby-difficulty" class="text-input">
+                                <option value="easy">Easy</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="hard">Hard</option>
+                            </select>
+                        </div>
+                        <button id="start-room-btn" class="btn-primary">Begin Game</button>
+                    </div>
+                    <p id="guest-note" class="form-message hidden">Waiting for the host to start the game</p>
+                    <p id="lobby-error" class="form-message" role="status"></p>
+                </div>
+            </div>
+
+            <div id="local-form" class="setup-form">
                 <div class="form-group">
                     <label>Number of Players</label>
                     <div class="player-count-selector">
@@ -181,6 +251,8 @@
         </div>
     </div>
 
+    <div id="connection-banner" class="hidden">Connection lost. Reconnecting…</div>
+
     <!-- Toast Notifications -->
     <div id="toast-container"></div>
 
@@ -219,7 +291,8 @@
     <script src="js/actionIcons.js?v=3"></script>
     <script src="js/boardAssets.js?v=3"></script>
     <script src="js/boardRenderer.js?v=3"></script>
-    <script src="js/uiManager.js?v=3"></script>
-    <script src="js/main.js?v=3"></script>
+    <script src="js/uiManager.js?v=4"></script>
+    <script src="js/main.js?v=4"></script>
+    <script src="js/online.js?v=1"></script>
 </body>
 </html>

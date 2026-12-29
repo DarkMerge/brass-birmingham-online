@@ -15,9 +15,9 @@ function initSetup() {
     let playerCount = 3;
 
     // Player count buttons
-    document.querySelectorAll('.count-btn').forEach(btn => {
+    document.querySelectorAll('#local-form .count-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#local-form .count-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             playerCount = parseInt(btn.dataset.count);
             renderPlayerInputs(playerCount);
@@ -31,7 +31,7 @@ function initSetup() {
     document.getElementById('start-game-btn').addEventListener('click', () => {
         const names = [];
         const playerIsAI = [];
-        document.querySelectorAll('.player-name-input').forEach(row => {
+        document.querySelectorAll('#local-form .player-name-input').forEach(row => {
             const input = row.querySelector('input[type="text"]');
             names.push(input.value || input.placeholder);
             const aiCheckbox = row.querySelector('.ai-toggle-checkbox');
@@ -46,7 +46,7 @@ function initSetup() {
 }
 
 function renderPlayerInputs(count) {
-    const container = document.querySelector('.player-name-inputs');
+    const container = document.querySelector('#local-form .player-name-inputs');
     container.innerHTML = '';
 
     const defaultNames = ['Alice', 'Bob', 'Carol', 'Dave'];

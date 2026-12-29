@@ -29,6 +29,20 @@ class UIManager {
         this.runAITurnLoop(); // in case the first seat is AI-controlled
     }
 
+    // Whose hand and mat are on screen, and may they act now? On one device
+    // that is always the current player; OnlineUIManager overrides both.
+    get viewerId() {
+        return this.state.currentPlayerId;
+    }
+
+    canAct() {
+        return !this.state.currentPlayer.isAI;
+    }
+
+    turnSubtitle(player) {
+        return player.isAI ? 'AI Turn' : 'Your Turn';
+    }
+
     // ========================================================================
     // Event Binding
     // ========================================================================
@@ -148,8 +162,8 @@ class UIManager {
         const container = document.getElementById('player-hand');
         container.innerHTML = '';
 
-        const player = this.state.currentPlayer;
-        const playerId = this.state.currentPlayerId;
+        const playerId = this.viewerId;
+        const player = this.state.players[playerId];
         const inCardSelectMode = this.actionStep > 0 && this.selectedAction;
 
         // Get valid card indices for current action
@@ -279,7 +293,7 @@ class UIManager {
     }
 
     updateActionButtons() {
-        const playerId = this.state.currentPlayerId;
+        const playerId = this.viewerId;
 
         document.querySelectorAll('.action-btn').forEach(btn => {
             const action = btn.dataset.action;
@@ -311,7 +325,7 @@ class UIManager {
         const container = document.getElementById('player-mat');
         container.innerHTML = '';
 
-        const remaining = this.state.getRemainingTiles(this.state.currentPlayerId);
+        const remaining = this.state.getRemainingTiles(this.viewerId);
 
         for (const [type, data] of Object.entries(remaining)) {
             const display = INDUSTRY_DISPLAY[type];
@@ -319,7 +333,7 @@ class UIManager {
             div.className = 'mat-industry';
 
             let tilesHtml = '';
-            const allTiles = this.state.currentPlayer.industryTiles[type];
+            const allTiles = this.state.players[this.viewerId].industryTiles[type];
             const chips = typeof BoardAssets !== 'undefined' && BoardAssets.tilesReady();
             const iconMarkup = chips ? null : IndustryIcons.renderMarkup(type, 12, 'full');
             allTiles.forEach(tile => {
@@ -539,7 +553,7 @@ class UIManager {
 
         nameEl.textContent = player.name;
         nameEl.style.color = player.color;
-        if (subtitleEl) subtitleEl.textContent = player.isAI ? 'AI Turn' : 'Your Turn';
+        if (subtitleEl) subtitleEl.textContent = this.turnSubtitle(player);
 
         overlay.classList.remove('hidden', 'fade-out');
 
@@ -558,7 +572,7 @@ class UIManager {
     // ========================================================================
 
     onCardClicked(index) {
-        if (this.state.currentPlayer.isAI) return;
+        if (!this.canAct()) return;
         if (this.selectedCard === index) {
             this.selectedCard = null;
         } else {
@@ -577,7 +591,7 @@ class UIManager {
     // ========================================================================
 
     onActionSelected(action) {
-        if (this.state.currentPlayer.isAI) return;
+        if (!this.canAct()) return;
         if (this.selectedAction === action) {
             this.cancelAction();
             return;
@@ -847,7 +861,8 @@ class UIManager {
         const remainingTypes = types.filter(t => {
             if (t.type === firstType) {
                 const remaining = this.state.getRemainingTiles(playerId);
-                return remaining[t.type].count > 1;
+                const second = remaining[t.type].tiles[1];
+                return !!second && second.canDevelop;
             }
             return true;
         });
@@ -1131,6 +1146,23 @@ class UIManager {
             return;
         }
 
+        this.pickFreeDevelop(playerId, type => {
+            if (type === 'skip') {
+                this.closeModal();
+                done();
+                return;
+            }
+            const removed = this.logic.applyFreeDevelop(playerId, 1, type);
+            if (removed.length) {
+                this.addLogEntry(playerId, `used merchant bonus: developed ${removed[0]}`);
+            }
+            this.resolveDevelopBonuses(playerId, count - 1, done);
+        });
+    }
+
+    // Shows the choice and calls onPick with an industry type or 'skip'.
+    pickFreeDevelop(playerId, onPick) {
+        const types = this.logic.getDevelopableTypes(playerId);
         let html = '<p style="margin-bottom:12px;color:var(--text-secondary);font-size:13px;">Merchant bonus: remove a tile from your mat for free (no iron cost), or skip.</p>';
         html += '<div class="choice-list">';
         html += '<div class="choice-item" data-type="skip"><div class="choice-item-text"><div class="choice-item-name">Skip bonus</div></div></div>';
@@ -1150,19 +1182,7 @@ class UIManager {
         this.showModal('Free Develop (Merchant Bonus)', html, () => {});
 
         document.querySelectorAll('#modal-body .choice-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const type = item.dataset.type;
-                if (type === 'skip') {
-                    this.closeModal();
-                    done();
-                    return;
-                }
-                const removed = this.logic.applyFreeDevelop(playerId, 1, type);
-                if (removed.length) {
-                    this.addLogEntry(playerId, `used merchant bonus: developed ${removed[0]}`);
-                }
-                this.resolveDevelopBonuses(playerId, count - 1, done);
-            });
+            item.addEventListener('click', () => onPick(item.dataset.type));
         });
     }
 
@@ -1260,7 +1280,7 @@ class UIManager {
     // ========================================================================
 
     onBoardClick(e) {
-        if (this.state.currentPlayer.isAI) return;
+        if (!this.canAct()) return;
         const target = e.target.closest('.industry-slot, .connection-line, .brewery-farm, .merchant-group');
         if (!target) return;
 

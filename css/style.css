@@ -2266,3 +2266,76 @@ h1, h2, h3 {
         min-width: 0;
     }
 }
+
+/* ============================================================================
+   Online play
+   ============================================================================ */
+
+.setup-form.hidden, .mode-tabs.hidden, .setup-form .hidden, #connection-banner.hidden { display: none; }
+
+.mode-tabs { display: flex; gap: 8px; margin-bottom: 28px; }
+
+.mode-btn, .btn-small {
+    padding: 10px 16px;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    background: var(--bg-light);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.mode-btn { flex: 1; }
+.mode-btn.active { border-color: var(--accent-gold); color: var(--accent-gold); }
+.mode-btn:hover, .btn-small:hover { color: var(--text-primary); border-color: var(--accent-copper); }
+
+.text-input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 14px;
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 16px;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    border: 1px solid var(--border-dark);
+    border-radius: 4px;
+}
+
+.text-input:focus { outline: none; border-color: var(--accent-gold); }
+.code-input { text-transform: uppercase; letter-spacing: 4px; }
+.input-row { display: flex; gap: 8px; }
+#resume-btn { margin-bottom: 28px; }
+
+.form-message { min-height: 1.4em; margin-top: 14px; text-align: center; color: var(--accent-brass); }
+.form-hint { margin-top: 6px; font-size: 13px; color: var(--text-muted); }
+
+.lobby-code-line { margin-bottom: 20px; text-align: center; color: var(--text-secondary); }
+.lobby-code-line strong { font-size: 24px; letter-spacing: 4px; color: var(--accent-gold); }
+.lobby-seat-name { flex: 1; color: var(--text-primary); }
+.lobby-seat-name.empty { color: var(--text-muted); font-style: italic; }
+
+.seat-chip {
+    padding: 1px 5px;
+    font-size: 10px;
+    border-radius: 3px;
+    background: var(--accent-gold);
+    color: var(--bg-dark);
+}
+
+.seat-chip.offline { background: #8a2f24; color: #fff; }
+
+#connection-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5000;
+    padding: 8px;
+    text-align: center;
+    background: #8a2f24;
+    color: #fff;
+}
+
+#setup-screen { overflow-y: auto; }
+#setup-screen .setup-container { margin: auto; }

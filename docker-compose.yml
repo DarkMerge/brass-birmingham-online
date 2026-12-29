@@ -1,0 +1,13 @@
+services:
+  brass:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      ACCESS_CODE: ${ACCESS_CODE:?Set ACCESS_CODE in the .env file}
+    volumes:
+      - brass-data:/data
+
+volumes:
+  brass-data:

@@ -1,0 +1,11 @@
+{
+  "name": "brass-birmingham-online",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Brass: Birmingham in the browser, on one device or online",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  }
+}

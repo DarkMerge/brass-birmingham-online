@@ -190,7 +190,14 @@ At the end of each era, score VP from your flipped industry tiles and the links 
 
 ## How to Play
 
-### Quick Start
+### Online
+
+`npm start` (Node.js 20+, no dependencies) serves the game at
+[http://localhost:8080](http://localhost:8080) with online rooms for 2–4
+players: each player uses their own browser and sees only their own hand.
+Docker and router setup (Ukrainian): [docs/DEPLOY.uk.md](docs/DEPLOY.uk.md).
+
+### One device
 
 ```
 python3 -m http.server 8080
@@ -257,6 +264,8 @@ fallback.
 | `js/boardRenderer.js` | SVG board: procedural terrain, frame + score track, calibration mode |
 | `js/uiManager.js` | Phase bar, card selection mode, game log, turn transitions, modals |
 | `js/main.js` | Entry point, setup screen |
+| `js/online.js` | Online lobby and client |
+| `server/` | Authoritative game server: runs the same rule files, keeps rooms and saves |
 
 ---
 
