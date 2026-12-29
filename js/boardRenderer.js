@@ -1095,26 +1095,28 @@ class BoardRenderer {
             const x0 = -w / 2;
 
             if (this.assetURL) {
-                // The merchant building is printed on the board. Draw one hit
-                // area per printed trading space, plus the beer barrels, which
-                // are game state the artwork cannot show.
-                const S = this.citySlotSize, SH = this.citySlotH;
+                // The merchant building is printed on the board. Lay each tile
+                // on its printed space and each beer barrel on its own space.
                 const anchor = this.pos(merchId);
-                const spaces = BoardAssets.slotPositions(merchId, this.layout)
-                    || [[anchor.x / this.W, anchor.y / this.H]];
+                const printed = BoardExtras.MERCHANT_SPACES[merchId];
                 const tiles = this.state
                     ? this.state.merchantTiles.filter(t => t.location === merchId) : [];
-                spaces.forEach((sp, i) => {
-                    const cx = sp[0] * this.W - anchor.x, cy = sp[1] * this.H - anchor.y;
-                    g.appendChild(this.createElement('rect', {
-                        x: cx - S / 2, y: cy - SH / 2, width: S, height: SH,
-                        rx: 3, ry: 3, class: 'merchant-bg',
-                        fill: 'rgba(0,0,0,0.10)',
-                        stroke: 'rgba(217,177,78,0.3)', 'stroke-width': 0.9,
-                    }));
-                    this.drawGoods(g, tiles[i] && tiles[i].buys, cx, cy + 3);
-                    if (tiles[i] && tiles[i].hasBeer) {
-                        this.drawBarrel(g, cx - S / 2 + 6, cy - SH / 2 + 6, true);
+                printed.spaces.forEach((space, i) => {
+                    const tile = tiles[i];
+                    const [bx, by] = printed.barrels[i];
+                    const barrelX = this.ax(bx) - anchor.x, barrelY = this.ay(by) - anchor.y;
+                    if (tile) this.drawMerchantTile(g, tile, this.ax(space[0]) - anchor.x, this.ay(space[1]) - anchor.y);
+                    if (tile && tile.hasBeer) {
+                        const barrel = this.createGroup({
+                            transform: `translate(${barrelX} ${barrelY}) scale(2.3)`, class: 'merchant-beer',
+                        });
+                        this.drawBarrel(barrel, 0, 0, true);
+                        g.appendChild(barrel);
+                    } else {
+                        // No beer here: shade out the barrel printed on the board.
+                        g.appendChild(this.createElement('circle', {
+                            cx: barrelX, cy: barrelY, r: 11.5, fill: 'rgba(8,8,10,0.82)',
+                        }));
                     }
                 });
                 merchantGroup.appendChild(g);
@@ -1267,6 +1269,18 @@ class BoardRenderer {
         this.svg.appendChild(farmGroup);
     }
 
+    // A merchant tile: an arched plate filling its printed space.
+    drawMerchantTile(parent, tile, x, y) {
+        const w = this.ax(86), h = this.ay(85);
+        const left = x - w / 2, top = y - h / 2;
+        parent.appendChild(this.createElement('path', {
+            d: `M${left},${top} h${w} v${h * 0.45} C${left + w},${top + h * 0.85} ${left + w * 0.75},${top + h} ${x},${top + h}` +
+               ` C${left + w * 0.25},${top + h} ${left},${top + h * 0.85} ${left},${top + h * 0.45} Z`,
+            class: 'merchant-bg', fill: '#14120f', stroke: '#c9a24a', 'stroke-width': 1.6,
+        }));
+        this.drawGoods(parent, tile.buys, x, y - this.ay(3));
+    }
+
     // What a merchant buys, in the same artwork the town slots are printed with.
     drawGoods(parent, buys, x, y) {
         if (!buys || buys === 'blank') return;
@@ -1276,7 +1290,7 @@ class BoardRenderer {
                 href: `assets/goods/${type}.jpg`, class: 'merchant-goods',
             }));
         };
-        if (buys !== 'any') { picture(buys, x, y, 33); return; }
+        if (buys !== 'any') { picture(buys, x, y, 30); return; }
         // Arranged like the printed tile: crate, cotton mill, pottery below.
         picture('manufacturer', x - 9, y - 8, 17);
         picture('cottonMill', x + 9, y - 8, 17);

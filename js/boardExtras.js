@@ -32,7 +32,26 @@ const BoardExtras = (() => {
     // The barrels numbered 1-4.
     const BARRELS = [1320, 1467, 1617, 1760];
 
-    return { SIZE, NAMES, MARKET_ROWS, COAL_X, IRON_X, PILES, BARRELS };
+    // The progress track: centres of the 100 numbered spaces round the edge.
+    // 0-24 run up the left side, 25-48 along the top, 49-72 down the right
+    // side and 73-99 back along the bottom.
+    const TRACK = [
+        ...[1794,1724,1656,1585,1515,1447,1379,1309,1240,1170,1098,1018,958,883,829,743,684,610,550,471,412,332,274,195,137].map(y => [29, y]),
+        ...[126,181,261,316,401,456,560,615,671,784,839,896,1010,1065,1119,1231,1287,1342,1461,1516,1572,1681,1738,1793].map(x => [x, 31]),
+        ...[159,215,270,384,437,492,604,660,722,831,889,940,1057,1112,1170,1228,1325,1387,1440,1498,1612,1663,1716,1774].map(y => [1901, y]),
+        ...[1801,1746,1691,1636,1538,1483,1427,1372,1276,1221,1166,1111,1021,966,911,856,760,706,651,596,498,440,388,331,239,184,129].map(x => [x, 1901]),
+    ];
+
+    // Printed merchant spaces and the barrel space that belongs to each.
+    const MERCHANT_SPACES = {
+        warrington: { spaces: [[493, 248], [584, 248]], barrels: [[475, 315], [602, 315]] },
+        nottingham: { spaces: [[1703, 370], [1794, 370]], barrels: [[1685, 442], [1812, 442]] },
+        shrewsbury: { spaces: [[173, 1138]], barrels: [[245, 1117]] },
+        gloucester: { spaces: [[1123, 1797], [1213, 1797]], barrels: [[1104, 1722], [1232, 1722]] },
+        oxford: { spaces: [[1553, 1650], [1644, 1650]], barrels: [[1533, 1575], [1662, 1575]] },
+    };
+
+    return { SIZE, NAMES, MARKET_ROWS, COAL_X, IRON_X, PILES, BARRELS, TRACK, MERCHANT_SPACES };
 })();
 
 Object.assign(BoardRenderer.prototype, {
@@ -48,6 +67,7 @@ Object.assign(BoardRenderer.prototype, {
         this.drawMarketCubes(layer);
         this.drawCardPiles(layer);
         this.drawTurnOrder(layer);
+        this.drawProgressMarkers(layer);
         this.svg.appendChild(layer);
     },
 
@@ -118,6 +138,54 @@ Object.assign(BoardRenderer.prototype, {
                 'font-size': '9.5', fill: '#f0e2bc',
             }));
         });
+    },
+
+    // Victory point markers are hexagons and income markers are discs marked £,
+    // as both kinds share the same spaces.
+    drawProgressMarkers(layer) {
+        const spaces = new Map();
+        const put = (space, marker) => {
+            const at = Math.max(0, Math.floor(space)) % BoardExtras.TRACK.length;
+            if (!spaces.has(at)) spaces.set(at, []);
+            spaces.get(at).push(marker);
+        };
+        for (const player of this.state.players) put(player.incomeSpace, { player, income: true });
+        for (const player of this.state.players) put(player.vp, { player, income: false });
+
+        for (const [at, markers] of spaces) {
+            const [px, py] = BoardExtras.TRACK[at];
+            // Markers sharing a space sit side by side, so that all stay visible.
+            const columns = markers.length === 1 ? 1 : markers.length <= 4 ? 2 : 3;
+            const r = [11, 7.2, 5.6][columns - 1];
+            const rows = Math.ceil(markers.length / columns);
+            markers.forEach(({ player, income }, i) => {
+                const x = this.ax(px) + (i % columns - (columns - 1) / 2) * r * 1.85;
+                const y = this.ay(py) + (Math.floor(i / columns) - (rows - 1) / 2) * r * 1.85;
+                const g = this.createGroup({
+                    class: `track-marker ${income ? 'income' : 'vp'}-marker`, filter: 'url(#tileShadow)',
+                    'pointer-events': 'visiblePainted',
+                });
+                const title = this.createElement('title', {});
+                title.textContent = income
+                    ? `${player.name}: прибуток ${this.state.getIncomeLevel(player.id)} (поділка ${player.incomeSpace})`
+                    : `${player.name}: ${player.vp} ПО`;
+                g.appendChild(title);
+                const style = { fill: player.color, stroke: '#14110c', 'stroke-width': r > 6 ? 1.6 : 1.1 };
+                const points = [...Array(6).keys()]
+                    .map(k => `${x + r * 1.08 * Math.cos(k * Math.PI / 3)},${y + r * 1.08 * Math.sin(k * Math.PI / 3)}`);
+                g.appendChild(income
+                    ? this.createElement('circle', { cx: x, cy: y, r, ...style })
+                    : this.createElement('polygon', { points: points.join(' '), ...style }));
+                const ink = player.colorName === 'White' ? '#221c12' : '#fff';
+                const label = this.text(income ? '£' : [...player.name][0].toUpperCase(), {
+                    x, y: y + 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+                    'font-size': String(Math.round(r * 1.25)), 'font-weight': '700', fill: ink,
+                });
+                label.style.fontFamily = "'Source Sans 3', sans-serif";
+                g.appendChild(label);
+                layer.appendChild(g);
+            });
+        }
     },
 
     drawTurnOrder(layer) {
