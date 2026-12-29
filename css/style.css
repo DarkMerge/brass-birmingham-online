@@ -2392,3 +2392,23 @@ h1, h2, h3 {
     0%, 100% { filter: drop-shadow(0 0 4px rgba(255,214,90,0.7)); }
     50% { filter: drop-shadow(0 0 12px rgba(255,224,130,1)); }
 }
+
+/* Enlarged flipped tile, shown while a chip of the industry mat is hovered. */
+#tile-preview {
+    position: fixed;
+    z-index: 60;
+    width: 210px;
+    padding: 10px;
+    border: 1px solid var(--accent-gold);
+    border-radius: 10px;
+    background: rgba(18,15,10,0.97);
+    color: #e9dfc4;
+    font-size: 13px;
+    line-height: 1.45;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+    pointer-events: none;
+}
+#tile-preview img { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; margin-bottom: 8px; }
+.tile-preview-title { font-family: 'Alegreya SC', serif; font-size: 15px; color: var(--accent-gold); }
+.tile-preview-score { font-weight: 700; }
+.tile-preview-left { color: var(--text-muted); }

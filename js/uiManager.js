@@ -359,6 +359,7 @@ class UIManager {
     updatePlayerMat() {
         const container = document.getElementById('player-mat');
         container.innerHTML = '';
+        this.hideTilePreview();
 
         const remaining = this.state.getRemainingTiles(this.viewerId);
 
@@ -380,39 +381,14 @@ class UIManager {
                 const cls = 'mat-tile ' + (left ? 'available' : 'used') +
                             (next && next.level === level ? ' next' : '');
                 const badge = left > 1 ? `<span class="mat-tile-count">×${left}</span>` : '';
-                // Cost details (money, coal, iron)
-                const costParts = [`£${tile.cost}`];
-                if (tile.costCoal > 0) costParts.push(`${tile.costCoal} вуг.`);
-                if (tile.costIron > 0) costParts.push(`${tile.costIron} зал.`);
-                const costStr = costParts.join(' + ');
-
-                // Era availability
-                const eraStr = (tile.canalEra && tile.railEra) ? 'Canal & Rail'
-                             : tile.canalEra ? 'Лише канали' : 'Лише залізниці';
-
-                // Industry-specific traits
-                let extra = '';
-                if (tile.beersToSell !== null && tile.beersToSell !== undefined) {
-                    extra = ` | Sell: ${tile.beersToSell} beer`;
-                } else if (tile.resourceCubes > 0) {
-                    extra = ` | Produces: ${tile.resourceCubes} cubes`;
-                }
-                if (!tile.canDevelop) {
-                    extra += ' | Cannot develop';
-                }
-
-                const tooltip = `${display.name} рів. ${tile.level} (лишилося: ${left} з ${group.length})\n` +
-                                `Cost: ${costStr}\n` +
-                                `Flip: ${tile.vp} VP, +${tile.income} Income${extra}\n` +
-                                `Era: ${eraStr}`;
                 if (chips) {
                     // The chip face already carries its level and industry.
                     const art = BoardAssets.tileUrl(type, tile.level, false);
-                    tilesHtml += `<div class="${cls} mat-tile-art" data-type="${type}" title="${tooltip}">
+                    tilesHtml += `<div class="${cls} mat-tile-art" data-type="${type}" data-level="${level}">
                         <img src="${art}" alt="" draggable="false">${badge}
                     </div>`;
                 } else {
-                    tilesHtml += `<div class="${cls}" data-type="${type}" title="${tooltip}">
+                    tilesHtml += `<div class="${cls}" data-type="${type}" data-level="${level}">
                         <div class="mat-tile-icon">${iconMarkup}</div>
                         <div class="mat-tile-level">${tile.level}</div>${badge}
                     </div>`;
@@ -423,8 +399,60 @@ class UIManager {
                 <div class="mat-industry-label">${display.shortName} (${data.count})</div>
                 <div class="mat-tiles">${tilesHtml}</div>
             `;
+            div.querySelectorAll('.mat-tile').forEach(chip => {
+                const level = Number(chip.dataset.level);
+                chip.addEventListener('mouseenter', () => this.showTilePreview(chip, type, level));
+                chip.addEventListener('mouseleave', () => this.hideTilePreview());
+            });
             container.appendChild(div);
         }
+    }
+
+    hideTilePreview() {
+        document.getElementById('tile-preview')?.remove();
+    }
+
+    // The flipped face of a tile, enlarged, with what that face does not show.
+    showTilePreview(anchor, type, level) {
+        this.hideTilePreview();
+        const group = this.state.players[this.viewerId].industryTiles[type].filter(t => t.level === level);
+        const tile = group[0];
+        if (!tile) return;
+        const left = group.filter(t => !t.used).length;
+
+        const cost = [`£${tile.cost}`];
+        if (tile.costCoal > 0) cost.push(`вугілля ${tile.costCoal}`);
+        if (tile.costIron > 0) cost.push(`залізо ${tile.costIron}`);
+        const lines = [`Вартість: ${cost.join(' + ')}`];
+        if (tile.beersToSell !== null && tile.beersToSell !== undefined) {
+            lines.push(`Пиво для продажу: ${tile.beersToSell}`);
+        } else if (type === INDUSTRY_TYPES.BREWERY) {
+            lines.push(`Дає пива: ${this.state.era === ERA.RAIL ? 2 : 1}`);
+        } else if (tile.resourceCubes > 0) {
+            lines.push(`Дає кубиків: ${tile.resourceCubes}`);
+        }
+        lines.push(tile.canalEra && tile.railEra ? 'Обидві епохи'
+            : tile.canalEra ? 'Лише епоха каналів' : 'Лише епоха залізниць');
+        if (!tile.canDevelop) lines.push('Не можна модернізувати');
+
+        const flipped = typeof BoardAssets !== 'undefined' && BoardAssets.tilesReady()
+            ? `<img src="${BoardAssets.tileUrl(type, level, true)}" alt="">` : '';
+        const box = document.createElement('div');
+        box.id = 'tile-preview';
+        box.innerHTML = `${flipped}
+            <div class="tile-preview-title">${INDUSTRY_DISPLAY[type].name}, рів. ${level}</div>
+            <div class="tile-preview-score">ПО ${tile.vp} · прибуток +${tile.income}</div>
+            ${lines.map(line => `<div>${line}</div>`).join('')}
+            <div class="tile-preview-left">Лишилося: ${left} з ${group.length}</div>`;
+        document.body.appendChild(box);
+
+        // Beside the chip, on whichever side has room, and always on screen.
+        const at = anchor.getBoundingClientRect();
+        const fits = at.left - box.offsetWidth - 12 >= 8;
+        const x = fits ? at.left - box.offsetWidth - 12 : Math.min(at.right + 12, innerWidth - box.offsetWidth - 8);
+        const y = Math.min(Math.max(8, at.top + at.height / 2 - box.offsetHeight / 2), innerHeight - box.offsetHeight - 8);
+        box.style.left = `${x}px`;
+        box.style.top = `${y}px`;
     }
 
     // A wooden cube in projection, matching the ones drawn on board tiles.
