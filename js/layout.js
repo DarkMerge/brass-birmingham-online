@@ -1,9 +1,9 @@
 // Screen arrangement while the variants are being compared:
-// ?layout=right (default), ?layout=sides or ?layout=classic. Remembered.
+// ?layout=sides (default), ?layout=right or ?layout=classic. Remembered.
 (() => {
-    const KNOWN = ['right', 'sides', 'classic'];
+    const KNOWN = ['sides', 'right', 'classic'];
     const asked = new URLSearchParams(location.search).get('layout');
-    let layout = 'right';
+    let layout = 'sides';
     try {
         if (KNOWN.includes(asked)) localStorage.setItem('brassLayout', asked);
         layout = localStorage.getItem('brassLayout') || layout;
