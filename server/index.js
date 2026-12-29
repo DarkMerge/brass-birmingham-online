@@ -142,6 +142,8 @@ function createServer({ dataDir = null, accessCode = '', aiDelayMs, maxRooms, en
             case 'remove': rooms.removeFromLobby(room, seat, body.seat); break;
             case 'action': rooms.act(room, seat, body.version, game => engine.performAction(game, seat, body)); break;
             case 'bonus': rooms.act(room, seat, body.version, game => engine.resolveBonus(game, seat, body.type)); break;
+            case 'confirm': rooms.act(room, seat, body.version, game => engine.confirmTurn(game, seat)); break;
+            case 'undo': rooms.act(room, seat, body.version, game => engine.undoAction(game, seat)); break;
             default: throw new RequestError(404, 'Not found');
         }
         return sendJson(res, 200, { ok: true });

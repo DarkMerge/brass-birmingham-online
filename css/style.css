@@ -2454,3 +2454,28 @@ h1, h2, h3 {
     color: var(--text-muted);
     cursor: pointer;
 }
+
+/* Undo and confirm for the current turn. */
+#turn-controls { display: flex; gap: 8px; margin-top: 8px; }
+#turn-controls.hidden { display: none; }
+#turn-controls button {
+    flex: 1;
+    padding: 8px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border-dark);
+    background: var(--bg-dark);
+    color: #e9dfc4;
+    font-family: 'Alegreya SC', serif;
+    font-size: 14px;
+    cursor: pointer;
+}
+#turn-controls button:disabled { opacity: 0.4; cursor: default; }
+#turn-controls.turn-done #confirm-turn-btn {
+    background: #2e7d46;
+    border-color: #5fd185;
+    color: #fff;
+    animation: confirm-pulse 1.4s ease-in-out infinite;
+}
+@keyframes confirm-pulse {
+    50% { box-shadow: 0 0 12px rgba(95,209,133,0.9); }
+}

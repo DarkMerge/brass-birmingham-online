@@ -37,6 +37,8 @@ class OnlineUIManager extends UIManager {
         this.seats = snapshot.seats;
         this.version = snapshot.version;
         this.pendingBonus = snapshot.game.pendingBonus;
+        this.turnDone = Boolean(snapshot.game.turnDone);
+        this.canUndo = Boolean(snapshot.game.canUndo);
         this.gameLog = snapshot.game.log;
     }
 
@@ -84,7 +86,7 @@ class OnlineUIManager extends UIManager {
     }
 
     canAct() {
-        return this.connected && !this.sending && !this.pendingBonus &&
+        return this.connected && !this.sending && !this.pendingBonus && !this.turnDone &&
             !this.state.gameOver && this.state.currentPlayerId === this.seat;
     }
 
@@ -95,12 +97,25 @@ class OnlineUIManager extends UIManager {
 
     runAITurnLoop() {} // the server plays the AI seats
 
+    confirmTurn() {
+        if (this.connected && !this.sending && this.turnDone) this.send('confirm', {});
+    }
+
+    undoAction() {
+        if (this.connected && !this.sending && this.canUndo) this.send('undo', {});
+    }
+
+    undoAvailable() {
+        return Boolean(this.canUndo) && this.connected;
+    }
+
     updateActionButtons() {
         super.updateActionButtons();
         if (this.canAct()) return;
+        const waiting = this.turnDone ? 'Підтвердіть або скасуйте хід' : 'Дочекайтеся свого ходу';
         document.querySelectorAll('.action-btn').forEach(btn => {
             btn.disabled = true;
-            btn.title = 'Дочекайтеся свого ходу';
+            btn.title = waiting;
         });
     }
 

@@ -14,6 +14,8 @@ class UIManager {
         this.pendingData = {}; // Data accumulated during multi-step actions
         this.gameLog = []; // Game log entries
         this.previousPlayerId = null; // Track player changes for transitions
+        this.turnDone = false; // all actions taken, waiting for "confirm"
+        this.undoStack = []; // the game before each action of this turn
     }
 
     init(gameState, gameLogic, boardRenderer) {
@@ -36,6 +38,7 @@ class UIManager {
     }
 
     canAct() {
+        if (this.turnDone) return false;
         return !this.state.currentPlayer.isAI;
     }
 
@@ -84,6 +87,10 @@ class UIManager {
             this.updateMarkets();
         });
 
+        // The online subclass overrides these two to ask the server
+        document.getElementById('undo-turn-btn').onclick = () => this.undoAction();
+        document.getElementById('confirm-turn-btn').onclick = () => this.confirmTurn();
+
         document.getElementById('phase-cancel-btn').addEventListener('click', () => {
             this.cancelAction();
         });
@@ -125,7 +132,7 @@ class UIManager {
         playerLabel.style.backgroundColor = player.color;
         playerLabel.style.color = player.colorName === 'White' ? '#1a1510' : 'white';
 
-        const actionsLeft = this.state.actionsPerTurn - this.state.actionsThisTurn;
+        const actionsLeft = this.turnDone ? 0 : this.state.actionsPerTurn - this.state.actionsThisTurn;
         document.getElementById('actions-remaining-label').textContent =
             `Дій лишилося: ${actionsLeft}`;
 
@@ -329,16 +336,18 @@ class UIManager {
 
     updateActionButtons() {
         const playerId = this.viewerId;
+        this.updateTurnControls();
 
         document.querySelectorAll('.action-btn').forEach(btn => {
             const action = btn.dataset.action;
-            const canDo = this.logic.canPerformAction(action, playerId);
+            const canDo = !this.turnDone && this.logic.canPerformAction(action, playerId);
             btn.disabled = !canDo;
             btn.classList.toggle('active', this.selectedAction === action);
 
             // Disabled tooltips
             if (!canDo) {
-                const reason = this.logic.getDisabledReason(action, playerId);
+                const reason = this.turnDone ? 'Підтвердіть або скасуйте хід'
+                    : this.logic.getDisabledReason(action, playerId);
                 btn.title = reason || 'Дія недоступна';
             } else {
                 // Restore default tooltips
@@ -1120,6 +1129,11 @@ class UIManager {
 
         const playerId = this.state.currentPlayerId;
         const cardIndex = this.selectedCard;
+        // A plain copy: GameState.toJSON() is only a summary
+        this.pendingUndo = {
+            state: JSON.stringify(Object.assign({}, this.state)),
+            log: this.gameLog.slice(),
+        };
 
         switch (this.selectedAction) {
             case ACTIONS.BUILD: {
@@ -1296,8 +1310,6 @@ class UIManager {
             return;
         }
 
-        const previousPlayerId = this.state.currentPlayerId;
-
         // Reset action state
         this.selectedAction = null;
         this.actionStep = 0;
@@ -1305,6 +1317,57 @@ class UIManager {
         this.selectedCard = null;
         this.renderer.clearHighlights();
 
+        const player = this.state.currentPlayer;
+        if (!player.isAI) {
+            if (this.pendingUndo) this.undoStack.push(this.pendingUndo);
+            this.pendingUndo = null;
+            // The turn passes only after "confirm": it can still be taken back
+            if (this.state.actionsThisTurn + 1 >= this.state.actionsPerTurn || player.hand.length === 0) {
+                this.turnDone = true;
+                this.refresh();
+                return;
+            }
+        }
+        this.finishTurnStep();
+    }
+
+    confirmTurn() {
+        if (!this.turnDone) return;
+        this.cancelAction();
+        this.turnDone = false;
+        this.undoStack = [];
+        this.finishTurnStep();
+    }
+
+    undoAction() {
+        const before = this.undoStack.pop();
+        if (!before) return;
+        this.cancelAction();
+        this.turnDone = false;
+        // In place: the rules and the board hold on to this same object
+        Object.assign(this.state, JSON.parse(before.state));
+        this.gameLog = before.log;
+        this.renderLog();
+        this.refresh();
+    }
+
+    updateTurnControls() {
+        const mine = this.state.currentPlayerId === this.viewerId && !this.state.gameOver &&
+            !this.state.currentPlayer.isAI;
+        const canUndo = mine && this.undoAvailable();
+        const box = document.getElementById('turn-controls');
+        box.classList.toggle('hidden', !canUndo && !(mine && this.turnDone));
+        box.classList.toggle('turn-done', mine && this.turnDone);
+        document.getElementById('undo-turn-btn').disabled = !canUndo || this.sending === true;
+        document.getElementById('confirm-turn-btn').disabled = !this.turnDone || this.sending === true;
+    }
+
+    undoAvailable() {
+        return this.undoStack.length > 0;
+    }
+
+    finishTurnStep() {
+        const previousPlayerId = this.state.currentPlayerId;
         const turnResult = this.state.advanceTurn();
 
         // Surface end-of-round upkeep events (income shortfall sales etc.)

@@ -30,6 +30,7 @@ for (const count of [2, 3, 4]) {
                         engine.performAction(game, seat, pass);
                     }
                 }
+                if (game.turnDone) engine.confirmTurn(game, game.state.currentPlayerId);
                 for (const p of game.state.players) {
                     assert.ok(p.money >= 0 && p.hand.length <= 8, JSON.stringify([p.money, p.hand.length]));
                 }
@@ -61,6 +62,49 @@ test('rejected actions change nothing', () => {
         assert.throws(() => engine.performAction(game, who, move), engine.RuleError, JSON.stringify(move));
     }
     assert.equal(JSON.stringify(game), before);
+});
+
+test('actions can be taken back until the turn is confirmed, and cards come only then', () => {
+    let game = engine.createGame(humans(2));
+    const first = game.state.currentPlayerId;
+    engine.performAction(game, first, pass);
+    engine.confirmTurn(game, first);
+    const seat = game.state.currentPlayerId;
+    engine.performAction(game, seat, pass);
+    engine.confirmTurn(game, seat);
+
+    // Second round: two actions a turn
+    const who = game.state.currentPlayerId;
+    const hand = JSON.stringify(game.state.players[who].hand);
+    const money = game.state.players[who].money;
+    const deck = game.state.drawDeck.length;
+    const lines = game.log.length;
+    assert.throws(() => engine.confirmTurn(game, who), engine.RuleError);
+    engine.performAction(game, who, { action: 'loan', data: {}, cardIndex: 0 });
+    engine.performAction(game, who, pass);
+    assert.equal(game.turnDone, true);
+    assert.equal(game.state.currentPlayerId, who);
+    assert.equal(game.state.players[who].hand.length, 6);
+    assert.equal(game.state.drawDeck.length, deck);
+    assert.throws(() => engine.performAction(game, who, pass), engine.RuleError);
+    assert.throws(() => engine.undoAction(game, 1 - who), engine.RuleError);
+
+    game = engine.reviveGame(JSON.parse(JSON.stringify(game)));
+    engine.undoAction(game, who);
+    assert.equal(game.turnDone, false);
+    assert.equal(game.state.players[who].hand.length, 7);
+    engine.undoAction(game, who);
+    assert.equal(JSON.stringify(game.state.players[who].hand), hand);
+    assert.equal(game.state.players[who].money, money);
+    assert.equal(game.log.length, lines);
+    assert.throws(() => engine.undoAction(game, who), engine.RuleError);
+
+    engine.performAction(game, who, pass);
+    engine.performAction(game, who, pass);
+    engine.confirmTurn(game, who);
+    assert.equal(game.state.players[who].hand.length, 8);
+    assert.notEqual(game.state.currentPlayerId, who);
+    assert.throws(() => engine.undoAction(game, who), engine.RuleError);
 });
 
 test('a player sees only their own hand', () => {
@@ -129,7 +173,13 @@ test('four players join, play and return after a server restart', async () => {
     const restored = await (await app.watch(code, players[2].token))();
     assert.equal(restored.seat, 2);
     assert.equal(restored.version, first.version + 1);
-    assert.equal(restored.game.state.currentPlayerIndex, 1);
+    // The turn waits for its confirmation, even across a restart
+    assert.equal(restored.game.state.currentPlayerIndex, 0);
+    const mine = await (await app.watch(code, players[turn].token))();
+    assert.deepEqual([mine.game.turnDone, mine.game.canUndo], [true, true]);
+    assert.equal((await app.post(`rooms/${code}/confirm`, { version: mine.version }, players[turn].token)).status, 200);
+    const passed = await (await app.watch(code, players[2].token))();
+    assert.equal(passed.game.state.currentPlayerIndex, 1);
     await app.close();
     fs.rmSync(dataDir, { recursive: true });
 });

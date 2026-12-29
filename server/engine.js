@@ -44,6 +44,8 @@ function createGame(players) {
             { playerId: null, message: `Гра почалася, гравців: ${players.length}`, type: 'system', timestamp: Date.now() },
         ],
         pendingBonus: null, // { seat, count }: free develops the seller still has to pick
+        turnDone: false,    // all actions taken, waiting for the player to confirm
+        undo: [],           // the game as it was before each action of this turn
         scoring: null,      // { id, title, scores } of the latest era scoring
     };
 }
@@ -167,7 +169,34 @@ function addLog(game, playerId, message, type = 'action') {
     game.log.length = Math.min(game.log.length, 100);
 }
 
-// Same sequence as UIManager.completeAction() in the one-device game.
+// After an action: the turn only passes once the player confirms it, so that
+// it can still be taken back and no new cards are seen before that.
+function endAction(game) {
+    const { state } = game;
+    const turnEnds = state.actionsThisTurn + 1 >= state.actionsPerTurn || state.currentPlayer.hand.length === 0;
+    if (turnEnds) game.turnDone = true;
+    else finishAction(game);
+}
+
+function confirmTurn(game, seat) {
+    assertTurn(game, seat);
+    if (!game.turnDone) throw new RuleError('У вас ще є дії');
+    game.turnDone = false;
+    game.undo = [];
+    finishAction(game);
+}
+
+function undoAction(game, seat) {
+    assertTurn(game, seat);
+    const before = (game.undo || []).pop();
+    if (!before) throw new RuleError('Нічого скасовувати');
+    game.state = before.state;
+    game.log = before.log;
+    game.pendingBonus = null;
+    game.turnDone = false;
+}
+
+// Same sequence as UIManager.finishTurnStep() in the one-device game.
 function finishAction(game) {
     const { state } = game;
     const before = state.currentPlayerId;
@@ -195,10 +224,13 @@ function assertTurn(game, seat) {
 function performAction(game, seat, { action, data, cardIndex }) {
     assertTurn(game, seat);
     if (game.pendingBonus) throw new RuleError('Спершу виберіть бонус комерсанта');
+    if (game.turnDone) throw new RuleError('Підтвердіть або скасуйте свій хід');
 
     // Work on a copy, so a rejected action leaves no trace.
     const next = cloneState(game.state);
     const { message, bonus } = applyAction(next, seat, action, data, cardIndex);
+    // `game.state` itself is left untouched, so it can serve as the undo point.
+    (game.undo ||= []).push({ state: game.state, log: game.log.slice() });
     game.state = next;
     addLog(game, seat, message);
 
@@ -206,7 +238,7 @@ function performAction(game, seat, { action, data, cardIndex }) {
         game.pendingBonus = { seat, count: bonus };
         return;
     }
-    finishAction(game);
+    endAction(game);
 }
 
 // type: an industry type to remove from the mat for free, or 'skip'.
@@ -225,7 +257,7 @@ function resolveBonus(game, seat, type) {
         game.pendingBonus.count--;
         if (game.pendingBonus.count <= 0 || logic.getDevelopableTypes(seat).length === 0) game.pendingBonus = null;
     }
-    if (!game.pendingBonus) finishAction(game);
+    if (!game.pendingBonus) endAction(game);
 }
 
 function isAITurn(game) {
@@ -243,6 +275,8 @@ function performAITurn(game) {
         if (!(error instanceof RuleError)) console.error('AI move failed', error);
         performAction(game, seat, { action: ACTIONS.PASS, data: {}, cardIndex: 0 });
     }
+    // Bots have nothing to reconsider.
+    if (game.turnDone) confirmTurn(game, seat);
 }
 
 // What one seat may see: other hands and the deck are reduced to their size.
@@ -257,14 +291,17 @@ function viewFor(game, seat) {
         log: game.log,
         pendingBonus: game.pendingBonus && game.pendingBonus.seat === seat ? game.pendingBonus : null,
         scoring: game.scoring,
+        turnDone: Boolean(game.turnDone) && game.state.currentPlayerId === seat,
+        canUndo: Boolean(game.undo?.length) && game.state.currentPlayerId === seat,
     };
 }
 
 function reviveGame(plain) {
-    return { ...plain, state: reviveState(plain.state) };
+    const undo = (plain.undo || []).map(step => ({ ...step, state: reviveState(step.state) }));
+    return { ...plain, state: reviveState(plain.state), undo };
 }
 
 module.exports = {
     RuleError, GameLogic, AIPlayer, ACTIONS,
-    createGame, performAction, resolveBonus, isAITurn, performAITurn, viewFor, reviveGame,
+    createGame, performAction, resolveBonus, confirmTurn, undoAction, isAITurn, performAITurn, viewFor, reviveGame,
 };
