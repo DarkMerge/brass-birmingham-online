@@ -2380,3 +2380,15 @@ h1, h2, h3 {
     font-weight: 700;
     line-height: 13px;
 }
+
+/* Locations a hovered card points at. */
+.location-hover {
+    fill: rgba(255, 214, 90, 0.2);
+    stroke: #ffd65a;
+    stroke-width: 4;
+    animation: location-pulse 1s ease-in-out infinite;
+}
+@keyframes location-pulse {
+    0%, 100% { filter: drop-shadow(0 0 4px rgba(255,214,90,0.7)); }
+    50% { filter: drop-shadow(0 0 12px rgba(255,224,130,1)); }
+}

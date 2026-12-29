@@ -71,6 +71,38 @@ Object.assign(BoardRenderer.prototype, {
         this.svg.appendChild(layer);
     },
 
+    // Frames whole locations (spaces and name) while a card is hovered.
+    showLocations(ids) {
+        this.clearLocations();
+        if (!this.assetURL || !ids.length) return;
+        const layer = this.createGroup({ id: 'hover-layer', 'pointer-events': 'none' });
+        const S = this.citySlotSize, SH = this.citySlotH;
+        for (const id of ids) {
+            const spaces = isBreweryFarm(id)
+                ? [[this.pos(id).x, this.pos(id).y]]
+                : (BoardAssets.slotPositions(id, this.layout) || []).map(([x, y]) => [x * this.W, y * this.H]);
+            const xs = [], ys = [];
+            for (const [x, y] of spaces) { xs.push(x - S / 2, x + S / 2); ys.push(y - SH / 2, y + SH / 2); }
+            const name = BoardExtras.NAMES[id];
+            if (name) {
+                const [x, y, width] = name;
+                xs.push(this.ax(x - width / 2), this.ax(x + width / 2));
+                ys.push(this.ay(y + 17));
+            }
+            if (!xs.length) continue;
+            const left = Math.min(...xs) - 6, top = Math.min(...ys) - 6;
+            layer.appendChild(this.createElement('rect', {
+                x: left, y: top, width: Math.max(...xs) + 6 - left, height: Math.max(...ys) + 6 - top,
+                rx: 9, class: 'location-hover', 'data-location': id,
+            }));
+        }
+        this.svg.appendChild(layer);
+    },
+
+    clearLocations() {
+        this.svg.querySelector('#hover-layer')?.remove();
+    },
+
     drawTownNames(layer) {
         for (const [id, [x, y, width]] of Object.entries(BoardExtras.NAMES)) {
             const place = CITIES[id] || MERCHANTS[id];

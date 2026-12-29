@@ -174,9 +174,27 @@ class UIManager {
         return card.industryTypes.map(t => INDUSTRY_DISPLAY[t].name).join(' / ');
     }
 
+    // Where a hovered card points: its own town, or, for wild and industry
+    // cards, every place where that card can be used to build right now.
+    cardLocations(idx) {
+        const playerId = this.viewerId;
+        const card = this.state.players[playerId].hand[idx];
+        if (!card) return [];
+        if (card.type === CARD_TYPES.LOCATION) return [card.location];
+        const usable = this.logic.getValidBuildTargets(playerId).filter(target =>
+            this.logic.getValidCardsForAction(playerId, ACTIONS.BUILD, target).includes(idx));
+        return [...new Set(usable.map(target => target.cityId))];
+    }
+
+    bindCardHover(cardEl, idx) {
+        cardEl.addEventListener('mouseenter', () => this.renderer.showLocations(this.cardLocations(idx)));
+        cardEl.addEventListener('mouseleave', () => this.renderer.clearLocations());
+    }
+
     updateHand() {
         const container = document.getElementById('player-hand');
         container.innerHTML = '';
+        this.renderer?.clearLocations();
 
         const playerId = this.viewerId;
         const player = this.state.players[playerId];
@@ -216,6 +234,7 @@ class UIManager {
                     cardEl.classList.add(validCardIndices.includes(idx) ? 'valid-discard' : 'invalid-discard');
                 }
                 cardEl.addEventListener('click', () => this.onCardClicked(idx));
+                this.bindCardHover(cardEl, idx);
                 container.appendChild(cardEl);
                 return;
             }
@@ -295,6 +314,7 @@ class UIManager {
             }
 
             cardEl.addEventListener('click', () => this.onCardClicked(idx));
+                this.bindCardHover(cardEl, idx);
             container.appendChild(cardEl);
         });
 
