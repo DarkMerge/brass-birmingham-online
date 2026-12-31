@@ -572,7 +572,10 @@ class UIManager {
     getTargetInstruction() {
         switch (this.selectedAction) {
             case ACTIONS.BUILD: return 'Натисніть клітинку на карті або виберіть зі списку';
-            case ACTIONS.NETWORK: return 'Натисніть лінію на карті або виберіть зі списку';
+            case ACTIONS.NETWORK:
+                return this.state.era === ERA.RAIL && !this.pendingData?.railCount
+                    ? 'Виберіть, скільки залізниць прокласти'
+                    : 'Натисніть лінію на карті або виберіть зі списку';
             case ACTIONS.DEVELOP: return 'Виберіть жетон для модернізації';
             case ACTIONS.SELL: return 'Виберіть підприємства для продажу';
             case ACTIONS.LOAN: return 'Скиньте карту й отримайте £30';
@@ -847,6 +850,7 @@ class UIManager {
     // NETWORK
     // ========================================================================
 
+    // In the Rail Era the player first says how many railways to lay.
     startNetwork(playerId) {
         const targets = this.logic.getValidNetworkTargets(playerId);
         if (targets.length === 0) {
@@ -856,12 +860,107 @@ class UIManager {
         }
 
         this.pendingData = {};
+        if (this.state.era === ERA.RAIL) this.showRailCountPanel(targets);
+        else this.showSingleLinks(targets);
+    }
+
+    showRailCountPanel(targets) {
+        this.pendingData = {};
+        this.renderer.clearHighlights();
+        this.updatePhaseBar();
+
+        const playerId = this.state.currentPlayerId;
+        const player = this.state.players[playerId];
+        const { pairs, reasons } = player.linksRemaining.rail < 2
+            ? { pairs: [], reasons: new Set() } : this.logic.getRailPairs(playerId);
+        const from = costs => {
+            const min = Math.min(...costs);
+            return costs.every(c => c === min) ? `£${min}` : `від £${min}`;
+        };
+        let blocked = '';
+        if (!pairs.length) {
+            const has = word => [...reasons].some(r => r.includes(word));
+            blocked = player.linksRemaining.rail < 2 ? 'лишився тільки 1 жетон залізниці'
+                : player.money < RAIL_DOUBLE_LINK_COST || has('коштів') ? `бракує грошей (треба від £${RAIL_DOUBLE_LINK_COST})`
+                : has('пива') ? 'немає пива з броварні'
+                : has('вугілля') ? 'немає вугілля для обох' : 'немає двох доступних ліній';
+        }
+        const option = (count, name, detail, cost, disabled) => `
+            <div class="choice-item${disabled ? ' disabled' : ''}" data-count="${count}">
+                <div class="choice-item-text">
+                    <div class="choice-item-name">${name}</div>
+                    <div class="choice-item-detail">${detail}</div>
+                </div>
+                <div class="choice-item-cost">${cost}</div>
+            </div>`;
+        const panel = this.openSidePanel('Скільки залізниць?', `<div class="choice-list">
+            ${option(1, '1 залізниця', '£5 + 1 вугілля', from(targets.map(t => t.cost)), false)}
+            ${option(2, '2 залізниці', blocked ? `Недоступно: ${blocked}` : '£15 + 2 вугілля + 1 пиво',
+                pairs.length ? from(pairs.map(p => p.cost)) : '', !pairs.length)}
+            </div>
+            <p class="build-panel-note">Ціна з урахуванням вугілля: з власної чи чужої шахти воно безкоштовне, з ринку платне.</p>`);
+        panel.querySelectorAll('.choice-item:not(.disabled)').forEach(item => item.addEventListener('click', () => {
+            if (item.dataset.count === '1') this.showSingleLinks(targets);
+            else this.showDoubleLinks(pairs);
+        }));
+    }
+
+    showSingleLinks(targets) {
+        const rail = this.state.era === ERA.RAIL;
+        this.pendingData = { railCount: 1 };
+        this.updatePhaseBar();
         this.renderer.highlightConnections(targets);
 
         const html = targets.map(target => this.linkItem(target.connectionId, target.cities,
             target.type === 'canal' ? 'канал' : 'залізниця', `£${target.cost}`, target.type)).join('');
-        this.bindLinkItems(this.openSidePanel('Сполучення', `<div class="choice-list">${html}</div>`),
-            id => this.afterNetworkFirstSelection(id));
+        const panel = this.openSidePanel('Сполучення', `<div class="choice-list">${html}</div>`, rail ? 'Назад' : undefined);
+        if (rail) {
+            panel.querySelector('.build-panel-all').addEventListener('click',
+                () => this.showRailCountPanel(targets));
+        }
+        this.bindLinkItems(panel, id => this.chooseLinks(id));
+    }
+
+    // Two railways: pick one, then one of those that go with it.
+    showDoubleLinks(pairs, firstId) {
+        this.pendingData = { railCount: 2, pairs, firstConnId: firstId };
+        this.updatePhaseBar();
+
+        const other = p => p.first === firstId ? p.second : p.first;
+        const mine = firstId ? pairs.filter(p => p.first === firstId || p.second === firstId) : pairs;
+        const costs = new Map(); // connection -> cheapest total with it
+        for (const pair of mine) {
+            for (const id of firstId ? [other(pair)] : [pair.first, pair.second]) {
+                costs.set(id, Math.min(pair.cost, costs.get(id) ?? Infinity));
+            }
+        }
+        const choices = CONNECTIONS.filter(c => costs.has(c.id));
+        this.renderer.highlightConnections(
+            choices.map(c => ({ connectionId: c.id, type: 'rail' })),
+            firstId ? { connectionId: firstId, type: 'rail' } : undefined);
+
+        const first = CONNECTIONS.find(c => c.id === firstId);
+        const note = first
+            ? `Перша: ${this.placeName(first.cities[0])} — ${this.placeName(first.cities[1])}. Виберіть другу.`
+            : 'Виберіть першу з двох. Вони не обов’язково мають з’єднуватися.';
+        const html = `<p class="build-panel-note">${note}</p><div class="choice-list">${choices.map(c =>
+            this.linkItem(c.id, c.cities, firstId ? 'друга залізниця' : 'залізниця',
+                firstId ? `£${costs.get(c.id)} разом` : `від £${costs.get(c.id)}`, 'rail')).join('')}</div>`;
+        const panel = this.openSidePanel('2 залізниці', html, 'Назад');
+        panel.querySelector('.build-panel-all').addEventListener('click', () => {
+            if (firstId) this.showDoubleLinks(pairs);
+            else this.showRailCountPanel(this.logic.getValidNetworkTargets(this.state.currentPlayerId));
+        });
+        this.bindLinkItems(panel, id => this.pickDoubleLink(id));
+    }
+
+    pickDoubleLink(id) {
+        const { pairs, firstConnId } = this.pendingData;
+        if (!firstConnId) return this.showDoubleLinks(pairs, id);
+        if (id === firstConnId) return this.showDoubleLinks(pairs);
+        const pair = pairs.find(p => (p.first === id && p.second === firstConnId) ||
+            (p.second === id && p.first === firstConnId));
+        if (pair) this.chooseLinks(pair.first, pair.second);
     }
 
     placeName(id) {
@@ -889,21 +988,6 @@ class UIManager {
         });
     }
 
-    // In the Rail Era a second link may be added (£15 total, +1 coal, +1 beer
-    // from a brewery). Offer the option after the first link is chosen.
-    afterNetworkFirstSelection(connectionId) {
-        const playerId = this.state.currentPlayerId;
-
-        if (this.state.era === ERA.RAIL) {
-            const seconds = this.logic.getValidSecondRailLinks(playerId, connectionId);
-            if (seconds.length > 0) {
-                this.showSecondRailPanel(connectionId, seconds);
-                return;
-            }
-        }
-        this.chooseLinks(connectionId);
-    }
-
     chooseLinks(connectionId, connectionId2) {
         this.pendingData = { connectionId };
         if (connectionId2) this.pendingData.connectionId2 = connectionId2;
@@ -911,30 +995,6 @@ class UIManager {
         this.actionStep = 1;
         this.updatePhaseBar();
         this.updateHand();
-    }
-
-    showSecondRailPanel(firstConnId, seconds) {
-        this.pendingData = { firstConnId };
-        // The first railway stays marked while the second one is picked
-        this.renderer.highlightConnections(
-            seconds.map(s => ({ connectionId: s.connectionId, type: 'rail' })),
-            { connectionId: firstConnId, type: 'rail' });
-
-        const first = CONNECTIONS.find(c => c.id === firstConnId);
-        const html = `
-            <p class="build-panel-note">Обрано: ${this.placeName(first.cities[0])} — ${this.placeName(first.cities[1])}.
-            Можна прокласти другу залізницю: £15 за обидві, по 1 вугіллю на кожну та 1 пиво з броварні.</p>
-            <div class="choice-list">
-                <div class="choice-item" data-conn="none"><div class="choice-item-text">
-                    <div class="choice-item-name">Лише одна</div><div class="choice-item-detail">£5 + 1 вуг.</div>
-                </div></div>
-                ${seconds.map(s => this.linkItem(s.connectionId, s.cities, 'друга залізниця · +1 пиво',
-                    `£15 разом${s.coalCost > 0 ? ` + £${s.coalCost} вугілля` : ''}`, 'rail')).join('')}
-            </div>`;
-        const panel = this.openSidePanel('Друга залізниця?', html, 'Назад');
-        panel.querySelector('.build-panel-all').addEventListener('click',
-            () => this.startNetwork(this.state.currentPlayerId));
-        this.bindLinkItems(panel, id => this.chooseLinks(firstConnId, id === 'none' ? null : id));
     }
 
     // ========================================================================
@@ -1538,9 +1598,8 @@ class UIManager {
             const line = target.closest('.link-target');
             if (!line) return;
             const id = line.dataset.connection;
-            const first = this.pendingData.firstConnId;
-            if (!first) this.afterNetworkFirstSelection(id);
-            else this.chooseLinks(first, id === first ? null : id);
+            if (this.pendingData.railCount === 2) this.pickDoubleLink(id);
+            else this.chooseLinks(id);
         }
     }
 

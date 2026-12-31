@@ -14,9 +14,9 @@ const context = vm.createContext({ console });
 for (const file of SCRIPTS) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
 }
-const { GameState, GameLogic, AIPlayer, ACTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT, summarizeTurn } =
+const { GameState, GameLogic, AIPlayer, ACTIONS, CONNECTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT, summarizeTurn } =
     vm.runInContext(
-        '({ GameState, GameLogic, AIPlayer, ACTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT, summarizeTurn })',
+        '({ GameState, GameLogic, AIPlayer, ACTIONS, CONNECTIONS, CITIES, BREWERY_FARMS, INDUSTRY_DISPLAY, LOAN_AMOUNT, summarizeTurn })',
         context);
 
 // GameState.toJSON() is a short summary for debugging in the browser. Saving and
@@ -93,17 +93,17 @@ function applyAction(state, seat, action, rawData, cardIndex) {
             break;
         }
         case ACTIONS.NETWORK: {
-            if (!logic.getValidNetworkTargets(seat).some(t => t.connectionId === data.connectionId)) {
-                throw new RuleError('Це сполучення збудувати не можна');
-            }
-            checkCard();
-            if (data.connectionId2 !== undefined && data.connectionId2 !== null) {
-                if (!logic.getValidSecondRailLinks(seat, data.connectionId)
-                    .some(t => t.connectionId === data.connectionId2)) {
-                    throw new RuleError('Друге сполучення збудувати не можна');
-                }
+            const double = data.connectionId2 !== undefined && data.connectionId2 !== null;
+            if (double) {
+                const plan = logic.executeNetworkDouble(seat, data.connectionId, data.connectionId2, null, true);
+                if (!plan.success) throw new RuleError(plan.message);
+                checkCard();
                 result = logic.executeNetworkDouble(seat, data.connectionId, data.connectionId2, cardIndex);
             } else {
+                if (!logic.getValidNetworkTargets(seat).some(t => t.connectionId === data.connectionId)) {
+                    throw new RuleError('Це сполучення збудувати не можна');
+                }
+                checkCard();
                 result = logic.executeNetwork(seat, data.connectionId, cardIndex);
             }
             message = result.message;
@@ -320,6 +320,6 @@ function reviveGame(plain) {
 }
 
 module.exports = {
-    RuleError, GameLogic, AIPlayer, ACTIONS,
+    RuleError, GameLogic, AIPlayer, ACTIONS, CONNECTIONS,
     createGame, performAction, resolveBonus, confirmTurn, undoAction, isAITurn, performAITurn, viewFor, reviveGame,
 };

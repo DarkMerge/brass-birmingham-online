@@ -120,6 +120,31 @@ test('a finished turn is summed up without revealing cards', () => {
     assert.doesNotMatch(JSON.stringify(turn), /hand|drawDeck|location/);
 });
 
+test('two railways may be apart, or join only through each other', () => {
+    const game = engine.createGame(humans(2));
+    const { state } = game;
+    const seat = state.currentPlayerId;
+    state.era = 'rail';
+    state.players[seat].money = 100;
+    // two own tiles far apart, one of them a brewery for the beer
+    const tile = (type, extra) => ({ type, playerId: seat, flipped: false, resourceCubes: 0, tileData: { level: 2 }, ...extra });
+    state.boardIndustries.stoke_0 = tile('cottonMill');
+    state.boardIndustries.coventry_0 = tile('brewery', { resourceCubes: 2 });
+    state.boardIndustries.cannock_1 = tile('coalMine', { resourceCubes: 4 });
+    state.boardLinks['cannock-stafford'] = state.boardLinks['stafford-stone'] = { playerId: seat, type: 'rail' };
+    const snapshot = JSON.stringify(engine.viewFor(game, seat).state);
+    const { pairs } = new engine.GameLogic(state).getRailPairs(seat);
+    assert.equal(JSON.stringify(engine.viewFor(game, seat).state), snapshot, 'planning changes nothing');
+    const cities = id => engine.CONNECTIONS.find(c => c.id === id).cities;
+    const touch = (a, b) => cities(a).some(c => cities(b).includes(c));
+    const apart = pairs.find(p => !touch(p.first, p.second));
+    const chain = pairs.find(p => touch(p.first, p.second));
+    assert.ok(apart && chain);
+    engine.performAction(game, seat, { action: 'network', cardIndex: 0,
+        data: { connectionId: apart.first, connectionId2: apart.second } });
+    assert.equal(game.state.boardLinks[apart.second].playerId, seat);
+});
+
 test('a player sees only their own hand', () => {
     const game = engine.createGame(humans(4));
     const view = JSON.parse(JSON.stringify(engine.viewFor(game, 2)));

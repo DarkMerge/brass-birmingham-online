@@ -2510,3 +2510,5 @@ h1, h2, h3 {
 .turn-card-action { font-weight: 600; }
 .turn-card-change { color: var(--text-muted); }
 .turn-card-subtitle { margin-top: 3px; color: var(--accent-gold); }
+
+.choice-item.disabled { opacity: 0.45; cursor: default; }

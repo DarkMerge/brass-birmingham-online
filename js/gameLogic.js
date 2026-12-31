@@ -453,53 +453,34 @@ class GameLogic {
     // brewery must be connected to the SECOND link.
     // ------------------------------------------------------------------
 
-    // Candidate second links, assuming firstConnId has just been placed.
-    getValidSecondRailLinks(playerId, firstConnId) {
-        if (this.state.era !== ERA.RAIL) return [];
-        const player = this.state.players[playerId];
-        if (player.linksRemaining.rail < 2) return [];
+    // The two links may be laid in either order: one of them can be legal only
+    // after the other, and an opponent's beer must reach the second one.
+    // Returns { first, second, cost } for the cheapest legal order, or { reasons }.
+    planDoubleRail(playerId, connectionIdA, connectionIdB) {
+        const orders = [[connectionIdA, connectionIdB], [connectionIdB, connectionIdA]];
+        const tried = orders.map(([first, second]) =>
+            ({ first, second, ...this.executeNetworkDouble(playerId, first, second, null, true) }));
+        const legal = tried.filter(t => t.success).sort((a, b) => a.cost - b.cost);
+        return legal[0] || { reasons: tried.map(t => t.message) };
+    }
 
-        const firstConn = CONNECTIONS.find(c => c.id === firstConnId);
-        if (!firstConn) return [];
-
-        // Temporarily place the first link to evaluate second-link options
-        const hadLink = this.state.boardLinks[firstConnId];
-        this.state.boardLinks[firstConnId] = { playerId, type: 'rail' };
-
-        const targets = [];
-        try {
-            for (const conn of CONNECTIONS) {
-                if (conn.id === firstConnId) continue;
-                if (this.state.boardLinks[conn.id]) continue;
-                if (!conn.rail) continue;
-
-                const end1 = this.state.isInNetwork(playerId, conn.cities[0]);
-                const end2 = this.state.isInNetwork(playerId, conn.cities[1]);
-                if (!end1 && !end2) continue;
-
-                // Coal for the second link (with the first link on the board).
-                // Note: full affordability (£15 + both coals) is validated in
-                // executeNetworkDouble; here we price the second coal only.
-                const coalSource = this.findCheapestCoalForLink(conn, playerId);
-                if (!coalSource) continue;
-
-                // Beer: own breweries anywhere, or opponent breweries
-                // connected to this (second) link. No merchant beer.
-                const beer = this.findBeerForLink(playerId, conn);
-                if (!beer) continue;
-
-                targets.push({
-                    connectionId: conn.id,
-                    cities: conn.cities,
-                    coalCost: coalSource.free ? 0 : coalSource.price,
-                });
+    // Every pair of railways the player may lay in one action right now.
+    getRailPairs(playerId) {
+        const open = CONNECTIONS.filter(c => c.rail && !this.state.boardLinks[c.id]);
+        const inNetwork = c => this.playerHasNoTilesOnBoard(playerId) ||
+            c.cities.some(city => this.state.isInNetwork(playerId, city));
+        const near = new Set(open.filter(inNetwork).map(c => c.id));
+        const pairs = [];
+        const reasons = new Set();
+        for (let i = 0; i < open.length; i++) {
+            for (let j = i + 1; j < open.length; j++) {
+                if (!near.has(open[i].id) && !near.has(open[j].id)) continue;
+                const plan = this.planDoubleRail(playerId, open[i].id, open[j].id);
+                if (plan.success) pairs.push(plan);
+                else plan.reasons.forEach(r => reasons.add(r));
             }
-        } finally {
-            if (hadLink) this.state.boardLinks[firstConnId] = hadLink;
-            else delete this.state.boardLinks[firstConnId];
         }
-
-        return targets;
+        return { pairs, reasons };
     }
 
     // Find a beer barrel usable for a double-rail action on `conn`.
@@ -542,11 +523,14 @@ class GameLogic {
         return null;
     }
 
-    executeNetworkDouble(playerId, connectionId1, connectionId2, cardIndex) {
+    executeNetworkDouble(playerId, connectionId1, connectionId2, cardIndex, dryRun = false) {
         const player = this.state.players[playerId];
         const conn1 = CONNECTIONS.find(c => c.id === connectionId1);
         const conn2 = CONNECTIONS.find(c => c.id === connectionId2);
         if (!conn1 || !conn2) return { success: false, message: 'Неправильне сполучення' };
+        if (connectionId1 === connectionId2 || !conn1.rail || !conn2.rail) {
+            return { success: false, message: 'Неправильне сполучення' };
+        }
         if (this.state.era !== ERA.RAIL) return { success: false, message: 'Подвійне сполучення лише в епоху залізниць' };
         if (player.linksRemaining.rail < 2) return { success: false, message: 'Бракує жетонів залізниць' };
         if (this.state.boardLinks[connectionId1] || this.state.boardLinks[connectionId2]) {
@@ -608,6 +592,11 @@ class GameLogic {
         const beer = this.findBeerForLink(playerId, conn2);
         if (!beer) return fail('Немає пива для другого сполучення');
         if (totalCost > player.money) return fail('Бракує коштів на два сполучення');
+
+        if (dryRun) {
+            while (undo.length) undo.pop()();
+            return { success: true, cost: totalCost };
+        }
 
         // --- Commit ---
         // Flip any mines the dry-run emptied (grants their owner income)
